@@ -14,10 +14,12 @@ describe('App', () => {
     expect(app).toBeTruthy();
   });
 
-  it('should render title', async () => {
+  it('should render the portfolio hero', async () => {
     const fixture = TestBed.createComponent(App);
+    fixture.detectChanges();
     await fixture.whenStable();
     const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Hello, AhmadKollab-Protfolio');
+    expect(compiled.querySelector('.ak-hero-title')?.textContent).toContain('Ahmad');
+    expect(compiled.querySelector('.ak-brand-name')?.textContent).toContain('Ahmad Kollab');
   });
 });
