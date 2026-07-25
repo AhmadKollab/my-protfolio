@@ -51,9 +51,6 @@ export class Portfolio {
   // ---- Element refs ----
   private readonly rBar = viewChild<ElementRef<HTMLElement>>('rBar');
   private readonly rSpot = viewChild<ElementRef<HTMLElement>>('rSpot');
-  private readonly rName = viewChild<ElementRef<HTMLInputElement>>('rName');
-  private readonly rEmail = viewChild<ElementRef<HTMLInputElement>>('rEmail');
-  private readonly rMsg = viewChild<ElementRef<HTMLTextAreaElement>>('rMsg');
 
   // ---- Derived view model ----
   readonly t = computed<Translation>(() => I18N[this.lang()]);
@@ -262,18 +259,6 @@ export class Portfolio {
     this.theme.set(th);
   }
 
-  send(): void {
-    const n = this.rName()?.nativeElement.value || '';
-    const e = this.rEmail()?.nativeElement.value || '';
-    const m = this.rMsg()?.nativeElement.value || '';
-    const subject = 'Portfolio contact — ' + (n || 'visitor');
-    const body = m + '\n\n' + n + (e ? ' — ' + e : '');
-    location.href =
-      'mailto:ahmed.w.kollab@gmail.com?subject=' +
-      encodeURIComponent(subject) +
-      '&body=' +
-      encodeURIComponent(body);
-  }
 }
 
 function readStored(key: string, fallback: string): string {

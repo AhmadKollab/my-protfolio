@@ -121,11 +121,6 @@ export interface Translation {
     title: string;
     sub: string;
     lEmail: string;
-    formTitle: string;
-    fName: string;
-    fEmail: string;
-    fMsg: string;
-    fSend: string;
   };
   detail: {
     back: string;
@@ -214,11 +209,6 @@ export const I18N: Record<'en' | 'ar', Translation> = {
       title: 'Let’s build something',
       sub: 'Have a project, an opportunity, or just want to talk engineering and AI? My inbox is open.',
       lEmail: 'Email',
-      formTitle: 'Send a message',
-      fName: 'Your name',
-      fEmail: 'Your email',
-      fMsg: 'Your message…',
-      fSend: 'Send Message',
     },
     detail: {
       back: 'Back to projects',
@@ -362,11 +352,6 @@ export const I18N: Record<'en' | 'ar', Translation> = {
       title: 'لنبنِ شيئًا معًا',
       sub: 'لديك مشروع أو فرصة عمل، أو تريد الحديث عن الهندسة والذكاء الاصطناعي؟ بريدي مفتوح دائمًا.',
       lEmail: 'البريد الإلكتروني',
-      formTitle: 'أرسل رسالة',
-      fName: 'اسمك',
-      fEmail: 'بريدك الإلكتروني',
-      fMsg: 'رسالتك…',
-      fSend: 'إرسال الرسالة',
     },
     detail: {
       back: 'العودة إلى المشاريع',

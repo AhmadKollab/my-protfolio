@@ -200,31 +200,20 @@
     <!-- Contact -->
     <div id="contact" data-sec data-screen-label="Contact" class="ak-section ak-section--alt"
       style="padding-bottom:110px">
-      <div class="ak-contact-grid">
-        <div>
-          <div data-reveal class="ak-kicker ak-reveal">{{ t().contact.k }}</div>
-          <h2 data-reveal class="ak-h2 ak-reveal" style="margin-bottom:14px">{{ t().contact.title }}</h2>
-          <p data-reveal class="ak-lead ak-reveal" style="max-width:460px;margin-bottom:34px">{{ t().contact.sub }}</p>
-          <div class="ak-contact-links">
-            @for (cl of contactLinks(); track cl.label) {
-            <a data-reveal class="ak-contact-link ak-reveal" [href]="cl.href" target="_blank" rel="noopener">
-              <span class="ak-contact-icon">{{ cl.icon }}</span>
-              <span class="ak-contact-meta">
-                <span class="ak-contact-label">{{ cl.label }}</span>
-                <span class="ak-contact-value">{{ cl.value }}</span>
-              </span>
-            </a>
-            }
-          </div>
-        </div>
-        <div data-reveal class="ak-form-card ak-reveal">
-          <div class="ak-form-title">{{ t().contact.formTitle }}</div>
-          <div class="ak-form-row">
-            <input #rName class="ak-input" [placeholder]="t().contact.fName" />
-            <input #rEmail class="ak-input" [placeholder]="t().contact.fEmail" />
-          </div>
-          <textarea #rMsg rows="5" class="ak-textarea" [placeholder]="t().contact.fMsg"></textarea>
-          <button type="button" class="ak-btn-send" (click)="send()">{{ t().contact.fSend }}</button>
+      <div class="ak-contact-inner">
+        <div data-reveal class="ak-kicker ak-reveal">{{ t().contact.k }}</div>
+        <h2 data-reveal class="ak-h2 ak-reveal" style="margin-bottom:14px">{{ t().contact.title }}</h2>
+        <p data-reveal class="ak-lead ak-reveal" style="margin-bottom:34px">{{ t().contact.sub }}</p>
+        <div class="ak-contact-links">
+          @for (cl of contactLinks(); track cl.label) {
+          <a data-reveal class="ak-contact-link ak-reveal" [href]="cl.href" target="_blank" rel="noopener">
+            <span class="ak-contact-icon">{{ cl.icon }}</span>
+            <span class="ak-contact-meta">
+              <span class="ak-contact-label">{{ cl.label }}</span>
+              <span class="ak-contact-value">{{ cl.value }}</span>
+            </span>
+          </a>
+          }
         </div>
       </div>
     </div>

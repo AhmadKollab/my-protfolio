@@ -731,12 +731,9 @@
 }
 
 /* ---- Contact ---- */
-.ak-contact-grid {
-  max-width: 1180px;
+.ak-contact-inner {
+  max-width: 620px;
   margin: 0 auto;
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 44px;
 }
 .ak-contact-links {
   display: flex;
@@ -791,71 +788,6 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-.ak-form-card {
-  background: var(--card);
-  border: 1px solid var(--line);
-  border-radius: 22px;
-  padding: 30px;
-  align-self: start;
-}
-.ak-form-title {
-  font-family: var(--f-disp);
-  font-weight: 700;
-  font-size: 19px;
-  margin-bottom: 20px;
-}
-.ak-form-row {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-  gap: 14px;
-  margin-bottom: 14px;
-}
-.ak-input,
-.ak-textarea {
-  width: 100%;
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  padding: 13px 15px;
-  color: var(--text);
-  font-size: 14.5px;
-  outline: none;
-  transition: border-color 0.25s;
-}
-.ak-textarea {
-  resize: vertical;
-}
-.ak-input:focus,
-.ak-textarea:focus {
-  border-color: var(--accent);
-}
-.ak-btn-send {
-  cursor: pointer;
-  position: relative;
-  overflow: hidden;
-  margin-top: 16px;
-  background: linear-gradient(135deg, var(--accent), var(--accent2));
-  color: #fff;
-  padding: 14px;
-  border-radius: 13px;
-  font-weight: 700;
-  font-size: 15px;
-  text-align: center;
-  transition: transform 0.25s;
-  border: 0;
-  width: 100%;
-}
-.ak-btn-send:hover {
-  transform: translateY(-2px);
-}
-.ak-btn-send::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(115deg, transparent 32%, rgba(255, 255, 255, 0.25) 50%, transparent 68%);
-  transform: translateX(-130%);
-  animation: shine 4s 2s ease infinite;
 }
 
 /* ---- Project detail ---- */
