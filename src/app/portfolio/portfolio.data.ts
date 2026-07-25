@@ -96,7 +96,6 @@ export interface Translation {
     btnProjects: string;
     btnCV: string;
     btnContact: string;
-    cvSoon: string;
     chip1: string;
     chip2: string;
   };
@@ -169,7 +168,6 @@ export const I18N: Record<'en' | 'ar', Translation> = {
       btnProjects: 'View Projects',
       btnCV: 'Download CV',
       btnContact: 'Contact Me',
-      cvSoon: 'CV coming soon',
       chip1: 'Laravel · ASP.NET Core',
       chip2: 'AI & Computer Vision',
     },
@@ -318,7 +316,6 @@ export const I18N: Record<'en' | 'ar', Translation> = {
       btnProjects: 'استعرض المشاريع',
       btnCV: 'تحميل السيرة الذاتية',
       btnContact: 'تواصل معي',
-      cvSoon: 'السيرة الذاتية قريبًا',
       chip1: 'Laravel · ASP.NET Core',
       chip2: 'الذكاء الاصطناعي والرؤية الحاسوبية',
     },

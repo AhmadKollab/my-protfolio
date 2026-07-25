@@ -313,10 +313,11 @@
   transform: translateX(-130%);
   animation: shine 3.4s 1.5s ease infinite;
 }
-.ak-cv-wrap {
-  position: relative;
-}
+/* Rendered as an <a download> for the CV, so it needs the box model and
+   link resets a <button> would give for free. */
 .ak-btn-outline {
+  display: inline-block;
+  text-decoration: none;
   cursor: pointer;
   border: 1px solid var(--line);
   color: var(--text);
@@ -329,19 +330,7 @@
 }
 .ak-btn-outline:hover {
   border-color: var(--accent);
-}
-.ak-cv-note {
-  position: absolute;
-  top: calc(100% + 8px);
-  inset-inline-start: 0;
-  white-space: nowrap;
-  background: var(--glass);
-  backdrop-filter: blur(10px);
-  border: 1px solid var(--line);
-  padding: 7px 12px;
-  border-radius: 10px;
-  font-size: 12px;
-  color: var(--muted);
+  color: var(--text);
 }
 .ak-btn-ghost {
   cursor: pointer;

@@ -47,7 +47,6 @@ export class Portfolio {
   readonly view = signal<View>('home');
   readonly pid = signal<ProjectId | null>(null);
   readonly active = signal<string>('');
-  readonly cvNote = signal<boolean>(false);
 
   // ---- Element refs ----
   private readonly rBar = viewChild<ElementRef<HTMLElement>>('rBar');
@@ -97,7 +96,6 @@ export class Portfolio {
   private io?: IntersectionObserver;
   private so?: IntersectionObserver;
   private tiltCur: Element | null = null;
-  private cvTimer?: ReturnType<typeof setTimeout>;
   /** Becomes true after the first render so the effect below only reacts to changes. */
   private fxReady = false;
 
@@ -262,12 +260,6 @@ export class Portfolio {
     const th: Theme = this.theme() === 'dark' ? 'light' : 'dark';
     writeStored(LS_THEME, th);
     this.theme.set(th);
-  }
-
-  downloadCV(): void {
-    this.cvNote.set(true);
-    clearTimeout(this.cvTimer);
-    this.cvTimer = setTimeout(() => this.cvNote.set(false), 2400);
   }
 
   send(): void {

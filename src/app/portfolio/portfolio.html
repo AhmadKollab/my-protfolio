@@ -67,12 +67,7 @@
           <p class="ak-hero-desc">{{ t().hero.desc }}</p>
           <div class="ak-hero-cta">
             <button type="button" class="ak-btn-primary" (click)="go('projects')">{{ t().hero.btnProjects }}</button>
-            <div class="ak-cv-wrap">
-              <button type="button" class="ak-btn-outline" (click)="downloadCV()">{{ t().hero.btnCV }}</button>
-              @if (cvNote()) {
-              <div class="ak-cv-note">{{ t().hero.cvSoon }}</div>
-              }
-            </div>
+            <a class="ak-btn-outline" href="Ahmad_Wessam_Kollab_Portfolio_CV.pdf" download="Ahmad_Wessam_Kollab_Portfolio_CV.pdf">{{ t().hero.btnCV }}</a>
             <button type="button" class="ak-btn-ghost" (click)="go('contact')">{{ t().hero.btnContact }}</button>
           </div>
         </div>
