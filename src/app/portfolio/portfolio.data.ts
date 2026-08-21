@@ -27,13 +27,38 @@ export interface ProjectCopy {
   challenges: { n: string; t: string }[];
 }
 
-export type ProjectId = 'codevault' | 'taskflow' | 'inkwell' | 'movies';
+export type ProjectId = 'drivepal' | 'movepal' | 'codevault' | 'taskflow' | 'inkwell' | 'movies';
 
-export const PROJECT_ORDER: ProjectId[] = ['codevault', 'taskflow', 'inkwell', 'movies'];
+export const PROJECT_ORDER: ProjectId[] = ['drivepal', 'movepal', 'codevault', 'taskflow', 'inkwell', 'movies'];
 
 const UP = 'uploads/projects screenshots';
 
 export const BASE: Record<ProjectId, ProjectBase> = {
+  drivepal: {
+    img: `${UP}/school/5.png`,
+    gallery: [
+      `${UP}/school/5.png`,
+      `${UP}/school/4.png`,
+      `${UP}/school/applications.png`,
+      `${UP}/school/3.png`,
+      `${UP}/school/6.png`,
+    ],
+    tech: ['ASP.NET Core 9', 'Angular 19', 'SQL Server', 'Entity Framework Core'],
+    links: [],
+    url: 'commercial — source not public',
+    tint: 'rgba(20,184,166,.16)',
+  },
+  movepal: {
+    img: `${UP}/movePal/1.jpeg`,
+    gallery: [`${UP}/movePal/1.jpeg`, `${UP}/movePal/2.jpeg`, `${UP}/movePal/3.jpeg`],
+    tech: ['Python', 'Flask', 'MediaPipe', 'Computer Vision', 'Docker'],
+    links: [
+      { label: 'Live Demo', href: 'https://movepal.onrender.com' },
+      { label: 'GitHub', href: 'https://github.com/SE4CVndNN/movepal' },
+    ],
+    url: 'movepal.onrender.com',
+    tint: 'rgba(236,72,153,.16)',
+  },
   codevault: {
     img: `${UP}/codevault/1.png`,
     gallery: [`${UP}/codevault/1.png`, `${UP}/codevault/2.png`, `${UP}/codevault/3.png`],
@@ -124,7 +149,6 @@ export interface Translation {
   };
   detail: {
     back: string;
-    live: string;
     overview: string;
     problem: string;
     solution: string;
@@ -212,7 +236,6 @@ export const I18N: Record<'en' | 'ar', Translation> = {
     },
     detail: {
       back: 'Back to projects',
-      live: 'Live demo — soon',
       overview: 'Overview',
       problem: 'The Problem',
       solution: 'The Solution',
@@ -224,11 +247,53 @@ export const I18N: Record<'en' | 'ar', Translation> = {
       stack: 'Technology Stack',
       challenges: 'Challenges & Learnings',
       ctaT: 'Want to see more?',
-      ctaD: 'Check out the code on GitHub, or get in touch — I’m happy to walk through the architecture and decisions behind this project.',
+      ctaD: 'Want to know more? Get in touch — I’m happy to walk through the architecture and the decisions behind this project.',
       more: 'More projects',
     },
     footer: { rights: '© 2026 Ahmad Kollab. Built with care.', email: 'Email' },
     projects: {
+      drivepal: {
+        name: 'DrivePal',
+        kind: 'Multi-tenant SaaS for driving school management',
+        short: 'A complete management platform for driving schools — enrolment, licensing stages, exam batching, lesson scheduling, and student accounts.',
+        overview: 'DrivePal is a commercial SaaS platform currently in pilot deployment with its first driving school. It carries a student from their initial enrolment application, through vision testing and theory examination, into practical driving lessons scheduled around instructor and vehicle availability, with a financial account tracking every charge and payment along the way. Built on ASP.NET Core with an Angular front end, it runs to 40 database tables, 174 API endpoints, and 31 screens.',
+        problem: 'Driving schools juggle three scarce resources at once — instructors, vehicles, and students — across dozens of daily lessons. Paper diaries and spreadsheets produce double-bookings, lost payments, and no way to tell which students are ready to sit an exam.',
+        solution: 'A single system where scheduling conflicts are impossible by design, students progress through licensing stages in the correct order, and every financial figure is enforced by the database itself rather than trusted to the application layer.',
+        features: [
+          'Conflict detection across instructor, vehicle, and trainee in one query',
+          'Automatic schedule generation with a 30-day fallback search',
+          'Staged student lifecycle from vision test to practical exam',
+          'Financial ledger with database-enforced balance integrity',
+          'Exam batch management with linear status workflow',
+          'Arabic-first interface with full English parity',
+        ],
+        challenges: [
+          { n: '01', t: 'Detecting instructor, vehicle, and trainee double-booking in a single query using half-open interval overlap, so consecutive lessons never falsely collide.' },
+          { n: '02', t: 'Generating schedules that shift around unavailable slots and tell the user exactly which lesson moved and why, instead of returning an error.' },
+          { n: '03', t: 'Pushing financial invariants into the database — a stored computed balance and a trigger — so no code path can violate them, even by mistake.' },
+        ],
+      },
+      movepal: {
+        name: 'MovePal',
+        kind: 'Pose-estimation platform for children’s physiotherapy',
+        short: 'A live web app that reads a child’s movement from a webcam and returns real-time feedback, turning therapy exercises into a game.',
+        overview: 'MovePal supports children through physiotherapy exercises using pose estimation. A webcam reads the child’s movement, the system evaluates whether the exercise was performed correctly, and instant feedback and stars keep them engaged. Built by a team of six over three weeks under Scrum, it is deployed and publicly accessible. I owned the backend and infrastructure and contributed to the movement-evaluation logic.',
+        problem: 'Physiotherapy for children depends on repeating the same exercises daily, and repetition is exactly what children abandon. Without a therapist watching every session, there is no feedback on whether a movement was even performed correctly.',
+        solution: 'Turn the exercise into a game. Pose estimation checks the movement geometrically — joint angles, distances between landmarks, thresholds scaled to body size — and rewards a correct hold with instant feedback and stars.',
+        features: [
+          'Real-time pose detection with skeleton overlay on the camera feed',
+          'Geometric movement evaluation across three exercise types',
+          'Instant feedback and star-based scoring',
+          'No image ever stored — frames deleted within the same request',
+          'Session progress persisted in signed cookies, no server storage',
+          '221 automated tests at 93% coverage running in CI',
+        ],
+        challenges: [
+          { n: '01', t: 'Evaluating a pose from landmark coordinates — joint angles and distances normalised against body scale, so results hold regardless of camera distance.' },
+          { n: '02', t: 'Persisting game progress in signed cookies: mutating nested session state silently fails to re-send the cookie, so all state is namespaced and reassigned wholesale.' },
+          { n: '03', t: 'Deploying a computer-vision container to production, pinning model weights to an exact version because the detection thresholds were calibrated against them.' },
+        ],
+      },
       codevault: {
         name: 'CodeVault AI',
         kind: 'AI-powered code management platform',
@@ -355,7 +420,6 @@ export const I18N: Record<'en' | 'ar', Translation> = {
     },
     detail: {
       back: 'العودة إلى المشاريع',
-      live: 'عرض مباشر — قريبًا',
       overview: 'نظرة عامة',
       problem: 'المشكلة',
       solution: 'الحل',
@@ -367,11 +431,53 @@ export const I18N: Record<'en' | 'ar', Translation> = {
       stack: 'التقنيات المستخدمة',
       challenges: 'التحديات والدروس',
       ctaT: 'تريد رؤية المزيد؟',
-      ctaD: 'اطّلع على الكود في GitHub، أو تواصل معي — يسعدني أن أشرح المعمارية والقرارات خلف هذا المشروع.',
+      ctaD: 'تريد معرفة المزيد؟ تواصل معي — يسعدني أن أشرح المعمارية والقرارات خلف هذا المشروع.',
       more: 'مشاريع أخرى',
     },
     footer: { rights: '© 2026 أحمد كُلاب. صُنع بعناية.', email: 'البريد' },
     projects: {
+      drivepal: {
+        name: 'DrivePal',
+        kind: 'منصة SaaS متعددة المستأجرين لإدارة مدارس تعليم القيادة',
+        short: 'نظام إدارة متكامل لمدارس القيادة — التسجيل، ومراحل الترخيص، ودفعات الامتحانات، وجدولة الدروس، وحسابات الطلاب.',
+        overview: 'DrivePal منصة SaaS تجارية في تشغيل تجريبي مع أول مدرسة قيادة. تحمل الطالب من طلب التسجيل الأول، مروراً بفحص النظر والامتحان النظري، وصولاً إلى الدروس العملية المجدولة وفق توفّر المدرّبين والسيارات، مع حساب مالي يتتبّع كل رسم وكل دفعة. مبنية بـASP.NET Core وواجهة Angular، وتضم ٤٠ جدولاً و١٧٤ نقطة نهاية و٣١ شاشة.',
+        problem: 'مدارس القيادة توازن بين ثلاثة موارد شحيحة في آن واحد — المدرّبون والسيارات والطلاب — عبر عشرات الدروس يومياً. والدفاتر الورقية والجداول تنتج حجوزات مزدوجة، ومدفوعات ضائعة، ولا طريقة لمعرفة أي الطلاب جاهز لدخول الامتحان.',
+        solution: 'نظام واحد يستحيل فيه تعارض المواعيد بحكم التصميم، ويتدرّج فيه الطالب عبر مراحل الترخيص بالترتيب الصحيح، وتُفرض فيه كل قيمة مالية على مستوى قاعدة البيانات لا على مستوى التطبيق.',
+        features: [
+          'كشف التعارض بين المدرّب والسيارة والطالب في استعلام واحد',
+          'توليد تلقائي للجداول مع بحث بديل عبر ثلاثين يوماً',
+          'مسار متدرّج للطالب من فحص النظر حتى الامتحان العملي',
+          'سجل مالي بقيود مفروضة من قاعدة البيانات',
+          'إدارة دفعات الامتحانات بمسار حالات خطي',
+          'واجهة عربية أولاً بتطابق كامل مع الإنجليزية',
+        ],
+        challenges: [
+          { n: '٠١', t: 'كشف ازدواج حجز المدرّب والسيارة والطالب في استعلام واحد بمنطق الفترة نصف المفتوحة، فلا تتصادم الدروس المتتالية زوراً.' },
+          { n: '٠٢', t: 'توليد جداول تلتفّ حول المواعيد غير المتاحة وتخبر المستخدم أي درس أُزيح ولماذا، بدل إرجاع رسالة خطأ.' },
+          { n: '٠٣', t: 'دفع القيود المالية إلى قاعدة البيانات — رصيد محسوب مخزّن وTrigger — فلا يستطيع أي مسار كود خرقها ولو بالخطأ.' },
+        ],
+      },
+      movepal: {
+        name: 'MovePal',
+        kind: 'منصة تقدير وضعية لعلاج الأطفال الطبيعي',
+        short: 'تطبيق ويب يعمل الآن، يقرأ حركة الطفل من الكاميرا ويعطي تغذية راجعة فورية، فيحوّل تمارين العلاج إلى لعبة.',
+        overview: 'MovePal يساعد الأطفال في تمارين العلاج الطبيعي باستخدام تقدير الوضعية. تقرأ الكاميرا حركة الطفل، ويقيّم النظام صحة أداء التمرين، وتُبقيه التغذية الراجعة الفورية والنجوم متفاعلاً. بُني بفريق من ستة خلال ثلاثة أسابيع بمنهجية Scrum، وهو منشور ومتاح للجميع. تولّيت البنية الخلفية والبنية التحتية، وساهمت في منطق تقييم الحركة.',
+        problem: 'العلاج الطبيعي للأطفال يعتمد على تكرار التمارين نفسها يومياً، والتكرار هو بالضبط ما يهجره الأطفال. ودون معالج يراقب كل جلسة، لا توجد تغذية راجعة عمّا إذا كانت الحركة قد أُدّيت بشكل صحيح أصلاً.',
+        solution: 'تحويل التمرين إلى لعبة. يفحص تقدير الوضعية الحركة هندسياً — زوايا المفاصل، والمسافات بين المعالم، وعتبات مقيسة على حجم الجسم — ويكافئ الثبات الصحيح بتغذية راجعة فورية ونجوم.',
+        features: [
+          'كشف وضعية لحظي مع رسم الهيكل فوق بث الكاميرا',
+          'تقييم هندسي للحركة عبر ثلاثة أنواع من التمارين',
+          'تغذية راجعة فورية ونظام نقاط بالنجوم',
+          'لا تُخزَّن أي صورة — الإطارات تُحذف داخل الطلب نفسه',
+          'حفظ تقدّم الجلسة في كوكيز موقّعة بلا تخزين على الخادم',
+          '٢٢١ اختباراً آلياً بتغطية ٩٣٪ تعمل في التكامل المستمر',
+        ],
+        challenges: [
+          { n: '٠١', t: 'تقييم الوضعية من إحداثيات المعالم — زوايا المفاصل والمسافات مطبَّعة بمقياس الجسم، فتثبت النتائج مهما تغيّرت مسافة الكاميرا.' },
+          { n: '٠٢', t: 'حفظ التقدّم في كوكيز موقّعة: تعديل الحالة المتداخلة لا يعيد إرسال الكوكي بصمت، فحُصرت الحالة تحت مفتاح واحد يُعاد إسناده كاملاً.' },
+          { n: '٠٣', t: 'نشر حاوية رؤية حاسوبية في الإنتاج، مع تثبيت أوزان النموذج على إصدار محدد لأن عتبات الكشف مُعايرة عليها.' },
+        ],
+      },
       codevault: {
         name: 'CodeVault AI',
         kind: 'منصة إدارة أكواد مدعومة بالذكاء الاصطناعي',
