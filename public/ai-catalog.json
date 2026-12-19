@@ -1,0 +1,19 @@
+{
+  "$schema": "https://agenticresourcediscovery.org/spec/v1/schema.json",
+  "name": "ahmad-kollab-portfolio",
+  "description": "Portfolio of Ahmad Kollab, AI Software Engineer",
+  "url": "https://ahmad-kollab-portfolio.vercel.app/",
+  "version": "1.0.0",
+  "resources": [
+    {
+      "name": "Projects",
+      "description": "Agentic AI, RAG, computer vision and full-stack projects",
+      "url": "https://ahmad-kollab-portfolio.vercel.app/#projects"
+    },
+    {
+      "name": "Curriculum Vitae",
+      "description": "Full CV",
+      "url": "https://ahmad-kollab-portfolio.vercel.app/ahmad_kollab_cv.pdf"
+    }
+  ]
+}

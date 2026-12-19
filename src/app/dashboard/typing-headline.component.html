@@ -1,0 +1,28 @@
+<h2 class="font-extrabold font-satoshi tracking-tight mb-3 sm:mb-4 lg:mb-5 text-white mt-1 break-words">
+  <span
+    class="text-[clamp(1.75rem,7vw,2.8rem)] sm:text-5xl lg:text-[clamp(3.4rem,4.6vw,5.4rem)] leading-tight whitespace-nowrap block"
+    ><app-variable-proximity
+      [label]="text1()"
+      [radius]="110"
+      fromFontVariationSettings="'wght' 400, 'opsz' 9"
+      toFontVariationSettings="'wght' 1000, 'opsz' 40"
+    ></app-variable-proximity
+    >&ngsp;<app-variable-proximity
+      [label]="text2()"
+      [radius]="110"
+      fromFontVariationSettings="'wght' 400, 'opsz' 9"
+      toFontVariationSettings="'wght' 1000, 'opsz' 40"
+    ></app-variable-proximity
+  ></span>
+  <span
+    class="text-accent font-alex font-normal text-[clamp(4.2rem,17.5vw,7.2rem)] sm:text-8xl lg:text-[clamp(6.8rem,9.6vw,11rem)] leading-[0.98] sm:leading-[1] lg:leading-[0.92] block mt-1 sm:mt-2 lg:mt-3"
+  >
+    <app-variable-proximity
+      [label]="text3()"
+      [radius]="110"
+      fromFontVariationSettings="'wght' 400, 'opsz' 9"
+      toFontVariationSettings="'wght' 1000, 'opsz' 40"
+      class="font-alex"
+    ></app-variable-proximity>
+  </span>
+</h2>

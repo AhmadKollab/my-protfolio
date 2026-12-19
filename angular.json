@@ -10,7 +10,7 @@
       "projectType": "application",
       "schematics": {
         "@schematics/angular:component": {
-          "style": "scss"
+          "style": "css"
         }
       },
       "root": "",
@@ -22,7 +22,7 @@
           "options": {
             "browser": "src/main.ts",
             "tsConfig": "tsconfig.app.json",
-            "inlineStyleLanguage": "scss",
+            "inlineStyleLanguage": "css",
             "assets": [
               {
                 "glob": "**/*",
@@ -30,8 +30,13 @@
               }
             ],
             "styles": [
-              "src/styles.scss",
-              "src/app/portfolio/portfolio.scss"
+              "src/styles.css",
+              "src/app/effects/dither-veil.css",
+              "src/app/effects/tech-text.css",
+              "src/app/effects/lanyard.css",
+              "src/app/effects/folder.css",
+              "src/app/effects/gooey-nav.css",
+              "src/app/effects/variable-proximity.css"
             ]
           },
           "configurations": {
@@ -39,7 +44,7 @@
               "budgets": [
                 {
                   "type": "initial",
-                  "maximumWarning": "500kB",
+                  "maximumWarning": "600kB",
                   "maximumError": "1MB"
                 },
                 {
@@ -68,7 +73,10 @@
               "buildTarget": "AhmadKollab-Protfolio:build:development"
             }
           },
-          "defaultConfiguration": "development"
+          "defaultConfiguration": "development",
+          "options": {
+            "proxyConfig": "proxy.conf.json"
+          }
         },
         "test": {
           "builder": "@angular/build:unit-test"

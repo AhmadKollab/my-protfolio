@@ -1,0 +1,209 @@
+<ng-container *bodyPortal>
+  <ng-container *presence="isOpen()">
+    <div
+      class="fixed inset-0 z-[9999] pointer-events-auto flex items-center justify-center p-2 sm:p-4 lg:p-6 select-none"
+    >
+      <div
+        [initial]="{ opacity: 0 }"
+        [motion]="{ opacity: 1 }"
+        [exit]="{ opacity: 0 }"
+        [transition]="{ duration: 0.2 }"
+        (click)="closed.emit()"
+        class="fixed inset-0 bg-black/70 backdrop-blur-sm pointer-events-auto cursor-pointer"
+      ></div>
+      <div
+        [initial]="{ opacity: 0, scale: originDelta().scale, x: originDelta().x, y: originDelta().y }"
+        [motion]="{
+          opacity: 1,
+          scale: 1,
+          x: 0,
+          y: 0,
+          transition: { duration: 0.32, ease: [0.16, 1, 0.3, 1] },
+        }"
+        [exit]="{
+          opacity: 0,
+          scale: originDelta().scale,
+          x: originDelta().x,
+          y: originDelta().y,
+          transition: { duration: 0.2, ease: [0.32, 0, 0.67, 0] },
+        }"
+        [class]="`relative z-10 w-full pointer-events-auto bg-[#1c1c1c] border border-white/[0.14] rounded-xl shadow-[0_25px_70px_rgba(0,0,0,0.85),0_0_1px_rgba(255,255,255,0.2)] flex flex-col overflow-hidden font-sans transform-gpu will-change-transform ${isMaximized() ? 'h-[97vh] max-w-[98vw] rounded-none' : 'max-h-[92dvh] sm:max-h-[88vh] h-auto max-w-5xl'}`"
+      >
+        <div
+          [initial]="{ opacity: 0 }"
+          [motion]="{ opacity: 1 }"
+          [exit]="{ opacity: 0 }"
+          [transition]="{ duration: 0.16, delay: 0.08 }"
+          class="flex flex-col flex-1 min-h-0 w-full overflow-hidden"
+        >
+          <div
+            class="h-10 sm:h-11 bg-[#1f1f1f] border-b border-white/[0.08] flex items-center justify-between pl-3 pr-0 shrink-0"
+          >
+            <div class="flex items-center gap-2.5 min-w-0 pr-2">
+              <div class="w-5 h-5 rounded flex items-center justify-center bg-accent/90 shadow-sm shrink-0">
+                <svg [icon]="icons.FileText" [size]="12" class="text-white" [strokeWidth]="2.5"></svg>
+              </div>
+              <span class="text-xs font-normal text-white/90 truncate tracking-tight"
+                >{{ downloadFilename() }}</span
+              >
+              <ng-container *presence="justDownloaded()">
+                <div
+                  [initial]="{ opacity: 0, scale: 0.9 }"
+                  [motion]="{ opacity: 1, scale: 1 }"
+                  [exit]="{ opacity: 0, scale: 0.9 }"
+                  class="hidden sm:inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[11px] bg-emerald-500/15 text-emerald-400 border border-emerald-500/30"
+                >
+                  <svg [icon]="icons.CheckCircle2" [size]="12"></svg>
+                  <span>Downloaded</span>
+                </div>
+              </ng-container>
+            </div>
+            <div class="flex items-center h-full">
+              <button
+                (click)="minimize()"
+                aria-label="Minimize"
+                title="Minimize"
+                class="w-11 sm:w-12 h-full flex items-center justify-center text-white/70 hover:bg-white/[0.08] active:bg-white/[0.05] transition-colors cursor-pointer"
+              >
+                <svg width="10" height="1" viewBox="0 0 10 1" fill="currentColor">
+                  <rect width="10" height="1"></rect>
+                </svg>
+              </button>
+              <button
+                (click)="isMaximized.set(!isMaximized())"
+                [attr.aria-label]="isMaximized() ? 'Restore down' : 'Maximize'"
+                [title]="isMaximized() ? 'Restore down' : 'Maximize'"
+                class="w-11 sm:w-12 h-full flex items-center justify-center text-white/70 hover:bg-white/[0.08] active:bg-white/[0.05] transition-colors cursor-pointer"
+              >
+                @if (isMaximized()) {
+                  <svg
+                    width="10"
+                    height="10"
+                    viewBox="0 0 10 10"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1"
+                  >
+                    <rect x="2.5" y="0.5" width="7" height="7" rx="0.5"></rect>
+                    <path d="M0.5 2.5V9.5H7.5"></path>
+                  </svg>
+                } @else {
+                  <svg
+                    width="10"
+                    height="10"
+                    viewBox="0 0 10 10"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="1"
+                  >
+                    <rect x="0.5" y="0.5" width="9" height="9" rx="0.5"></rect>
+                  </svg>
+                }
+              </button>
+              <button
+                (click)="closed.emit()"
+                aria-label="Close"
+                title="Close (Esc)"
+                class="w-11 sm:w-12 h-full flex items-center justify-center text-white/70 hover:bg-[#c42b1c] hover:text-white active:bg-[#b32617] transition-colors cursor-pointer"
+              >
+                <svg
+                  width="10"
+                  height="10"
+                  viewBox="0 0 10 10"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="1.2"
+                >
+                  <path d="M1 1L9 9M9 1L1 9"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+          <div
+            class="h-10 bg-[#2b2b2b]/90 border-b border-white/[0.08] px-3 flex items-center justify-between text-xs text-white/80 shrink-0"
+          >
+            <div class="flex items-center gap-1 sm:gap-1.5">
+              <button
+                (click)="zoom(-15)"
+                [disabled]="zoomLevel() <= 65"
+                title="Zoom Out"
+                class="p-1.5 rounded-md hover:bg-white/10 active:bg-white/5 disabled:opacity-30 transition-colors cursor-target"
+              >
+                <svg [icon]="icons.ZoomOut" [size]="14"></svg>
+              </button>
+              <span class="font-mono text-[11px] text-white/60 min-w-[42px] text-center"
+                >{{ zoomLevel() }}%</span
+              >
+              <button
+                (click)="zoom(15)"
+                [disabled]="zoomLevel() >= 175"
+                title="Zoom In"
+                class="p-1.5 rounded-md hover:bg-white/10 active:bg-white/5 disabled:opacity-30 transition-colors cursor-target"
+              >
+                <svg [icon]="icons.ZoomIn" [size]="14"></svg>
+              </button>
+              <div class="h-3.5 w-px bg-white/15 mx-1"></div>
+              <button
+                (click)="zoomLevel.set(100)"
+                title="Reset Zoom (100%)"
+                class="px-2 py-1 rounded-md text-[11px] hover:bg-white/10 text-white/70 hover:text-white transition-colors cursor-target flex items-center gap-1"
+              >
+                <svg [icon]="icons.RotateCcw" [size]="11"></svg>
+                <span class="hidden sm:inline">Fit</span>
+              </button>
+            </div>
+            <div class="flex items-center gap-1 sm:gap-2">
+              <button
+                (click)="download()"
+                title="Save another copy"
+                class="px-2.5 py-1 rounded-md bg-white/10 hover:bg-white/15 active:bg-white/20 text-white transition-colors flex items-center gap-1.5 cursor-target text-[11px] font-medium"
+              >
+                <svg [icon]="icons.Download" [size]="13"></svg>
+                <span>Save Copy</span>
+              </button>
+              <a
+                [href]="pdfUrl()"
+                target="_blank"
+                rel="noopener noreferrer"
+                title="Open original vector PDF in new browser tab"
+                class="p-1.5 rounded-md hover:bg-white/10 text-white/70 hover:text-white transition-colors cursor-target"
+              >
+                <svg [icon]="icons.ExternalLink" [size]="14"></svg>
+              </a>
+            </div>
+          </div>
+          <div
+            [class]="`relative w-full bg-[#181818] overflow-auto flex justify-center items-start p-2.5 sm:p-5 lg:p-6 ${isMaximized() ? 'flex-1' : 'max-h-[calc(92dvh-104px)] sm:max-h-[calc(88vh-108px)]'}`"
+          >
+            <div
+              [style]="{ width: `${zoomLevel()}%`, maxWidth: isMaximized() ? '1100px' : '900px' }"
+              class="bg-white rounded-sm shadow-[0_12px_45px_rgba(0,0,0,0.7),0_0_0_1px_rgba(255,255,255,0.08)] overflow-hidden transition-all duration-150 origin-top"
+            >
+              <picture>
+                <source srcset="/cv_preview.webp" type="image/webp" />
+                <img
+                  src="/cv_page_1.png"
+                  alt="Ahmad Kollab curriculum vitae, page 1"
+                  class="w-full h-auto block select-none pointer-events-none"
+                  loading="eager"
+                />
+              </picture>
+            </div>
+          </div>
+          <div
+            class="h-6 bg-[#1f1f1f] border-t border-white/[0.08] px-3 flex items-center justify-between text-[11px] text-white/50 shrink-0 font-mono"
+          >
+            <div class="flex items-center gap-3">
+              <span>Page 1 of 2</span>
+              <span>•</span>
+              <span>Ready</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <span>{{ downloadFilename() }}</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+</ng-container>

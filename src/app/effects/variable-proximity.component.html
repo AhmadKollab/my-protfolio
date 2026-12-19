@@ -1,0 +1,1 @@
+@for (word of words(); track $index; let last = $last) {<span style="display: inline-block; white-space: nowrap">@for (letter of word; track $index) {<span data-letter style="display: inline-block" aria-hidden="true">{{ letter }}</span>}@if (!last) {<span style="display: inline-block">&nbsp;</span>}</span>}<span class="sr-only">{{ label() }}</span>

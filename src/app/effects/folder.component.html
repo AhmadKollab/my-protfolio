@@ -1,0 +1,74 @@
+<div
+  class="folder-stage"
+  role="button"
+  tabindex="0"
+  [attr.aria-expanded]="isOpen()"
+  [attr.aria-label]="options().label + ' folder'"
+  (click)="toggle()"
+  (keydown)="onStageKey($event)"
+>
+  <span #ground class="folder-layer folder-ground" aria-hidden="true"></span>
+  <div #back class="folder-layer folder-back" aria-hidden="true">
+    <div class="folder-back-fill" [style.clip-path]="clipPath()"></div>
+    <svg
+      class="folder-back-rim"
+      [attr.width]="geometry().w"
+      [attr.height]="total()"
+      [attr.viewBox]="'0 0 ' + geometry().w + ' ' + total()"
+    >
+      <path class="folder-focus" [attr.d]="shape()" />
+    </svg>
+    <span class="folder-tab-text" [style.left.px]="geometry().tabX" [style.width.px]="geometry().tabW">{{
+      options().label
+    }}</span>
+  </div>
+
+  @for (item of entries(); track $index; let index = $index) {
+    @let interactive = isOpen() || outside().includes(index);
+    <div
+      #entry
+      class="folder-layer folder-item"
+      [attr.data-folder-item]="index"
+      [attr.role]="interactive ? 'button' : null"
+      [attr.tabindex]="interactive ? 0 : -1"
+      (click)="onItemClick($event, index)"
+      (keydown)="onItemKey($event, index, interactive)"
+    >
+      @if (item.image) {
+        <div class="folder-photo">
+          <img [src]="item.image" [alt]="item.alt ?? item.title ?? ''" draggable="false" />
+        </div>
+      } @else {
+        <div class="folder-doc">
+          <span class="folder-doc-title">{{ item.title }}</span>
+          @if (item.description) {
+            <span class="folder-doc-text">{{ item.description }}</span>
+          }
+          <span class="folder-doc-line" style="width: 92%"></span>
+          <span class="folder-doc-line" style="width: 84%"></span>
+          <span class="folder-doc-line" style="width: 88%"></span>
+          <span class="folder-doc-block"></span>
+          <span class="folder-doc-line" style="width: 80%"></span>
+          <span class="folder-doc-line" style="width: 62%"></span>
+        </div>
+      }
+    </div>
+  }
+
+  <div #front class="folder-layer folder-front" data-face="outer" aria-hidden="true">
+    <div class="folder-face folder-face-outer"></div>
+  </div>
+
+  @if (glass()) {
+    <canvas
+      #glassCanvas
+      class="folder-glass"
+      aria-hidden="true"
+      [style.left.px]="view().x"
+      [style.top.px]="view().y"
+      [style.width.px]="view().width"
+      [style.height.px]="view().height"
+    ></canvas>
+  }
+</div>
+<span #measure class="folder-tab-text folder-measure" aria-hidden="true">{{ options().label }}</span>

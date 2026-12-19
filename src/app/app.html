@@ -1,0 +1,94 @@
+<div
+  class="min-h-screen selection:bg-[var(--theme-accent)] selection:text-black antialiased relative transition-colors overscroll-x-none touch-pan-y"
+  [class]="isProfile() ? 'h-[100dvh] max-h-[100dvh] overflow-hidden' : 'overflow-x-clip'"
+>
+  <app-system-dock
+    [activeTab]="pendingTab() ?? activeTab()"
+    [isDockVisible]="isDockVisible()"
+    (tabChange)="changeTab($event)"
+    (dockVisible)="isDockVisible.set($event)"
+    (askAhmad)="isAskOpen.set(true)"
+    (viewCv)="openCv($event)"
+  />
+  <app-hero-background />
+
+  <main
+    class="flex flex-col relative z-10 transition-all duration-300 pointer-events-none"
+    [class]="isProfile() ? 'h-[100dvh] max-h-[100dvh] overflow-hidden' : ''"
+  >
+    <app-header [activeTab]="activeTab()" />
+
+    <div
+      class="px-4 sm:px-6 lg:px-8 pt-[74px] sm:pt-[92px] lg:pt-[112px] pointer-events-none"
+      [class]="
+        isProfile() ? 'pb-16 sm:pb-20 lg:pb-24 h-[100dvh] overflow-hidden flex flex-col' : 'pb-20 lg:pb-24'
+      "
+    >
+      <div
+        class="w-full mx-auto pointer-events-none"
+        [class]="
+          (activeTab() === 'projects' ? 'max-w-[1720px]' : 'max-w-[1600px]') +
+          (isProfile() ? ' flex-1 flex flex-col' : '')
+        "
+      >
+        <div class="w-full relative" [class]="isProfile() ? 'flex-1 flex flex-col' : ''">
+          @if (activeTab() !== 'experience') {
+            <div
+              class="w-full transform-gpu will-change-[transform,opacity]"
+              [class]="isProfile() ? 'flex-1 flex flex-col' : ''"
+              style="transform: none"
+            >
+              @switch (activeTab()) {
+                @case ('projects') {
+                  @defer (on immediate) {
+                    <app-registry-page [isExiting]="isLeaving()" />
+                  }
+                }
+                @case ('contact') {
+                  @defer (on immediate) {
+                    <app-contact-page [isExiting]="isLeaving()" />
+                  }
+                }
+                @default {
+                  <app-profile-page
+                    [isDockVisible]="isDockVisible()"
+                    [isExiting]="isLeaving()"
+                    (exploreProjects)="changeTab('projects')"
+                    (askAhmad)="isAskOpen.set(true)"
+                    (viewCv)="openCv($event)"
+                  />
+                }
+              }
+            </div>
+          }
+
+          <!-- Stays mounted once visited, so the 3D badge keeps its state. -->
+          <div
+            class="w-full"
+            [class.hidden]="activeTab() !== 'experience'"
+            [attr.aria-hidden]="activeTab() !== 'experience'"
+          >
+            @defer (when hasVisitedExperience()) {
+              <app-history-page
+                [isActive]="activeTab() === 'experience' && !isLeaving()"
+                [isExiting]="activeTab() === 'experience' && isLeaving()"
+                (exitComplete)="finishSwitch()"
+              />
+            }
+          </div>
+        </div>
+        <app-site-footer [corner]="isProfile()" />
+      </div>
+    </div>
+  </main>
+
+  <app-ask-terminal [isOpen]="isAskOpen()" (closed)="isAskOpen.set(false)" />
+
+  <app-cv-viewer-modal
+    [isOpen]="isCvOpen()"
+    [triggerRect]="cvTriggerRect()"
+    pdfUrl="/ahmad_kollab_cv.pdf"
+    downloadFilename="ahmad_kollab_cv.pdf"
+    (closed)="isCvOpen.set(false)"
+  />
+</div>

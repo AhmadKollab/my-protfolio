@@ -1,0 +1,46 @@
+<ng-template #content let-item>
+  <span class="gooey-nav__icon"><svg [icon]="item.icon" [size]="item.iconSize" [strokeWidth]="2"></svg></span>
+  @if (item.label) {
+    <span class="gooey-nav__label">{{ item.label }}</span>
+  }
+</ng-template>
+<nav
+  [class]="'gooey-nav gooey-nav--' + options().size + (options().frame ? ' gooey-nav--framed' : '')"
+  [style]="vars()"
+>
+  @if (options().frame) {
+    <span class="gooey-nav__rim"></span>
+  }
+  <div #stage class="gooey-nav__stage">
+    <canvas #canvas class="gooey-nav__canvas" aria-hidden="true"></canvas>
+    <span #fallback class="gooey-nav__fallback" aria-hidden="true"></span>
+    <ul #list class="gooey-nav__list">
+      @for (item of items(); track $index; let index = $index) {
+        <li
+          class="gooey-nav__item"
+          [attr.data-gooey-index]="index"
+          [attr.data-active]="index === activeIndex() ? '' : null"
+        >
+          <button
+            type="button"
+            class="gooey-nav__link"
+            [attr.aria-label]="item.name"
+            [attr.aria-current]="index === activeIndex() ? 'page' : null"
+            (click)="select(index)"
+          >
+            <ng-container *ngTemplateOutlet="content; context: { $implicit: item }" />
+          </button>
+        </li>
+      }
+    </ul>
+    <ul #overlay class="gooey-nav__list gooey-nav__list--active" aria-hidden="true">
+      @for (item of items(); track $index) {
+        <li class="gooey-nav__item">
+          <span class="gooey-nav__link">
+            <ng-container *ngTemplateOutlet="content; context: { $implicit: item }" />
+          </span>
+        </li>
+      }
+    </ul>
+  </div>
+</nav>

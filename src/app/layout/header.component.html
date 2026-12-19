@@ -1,0 +1,41 @@
+<header
+  [initial]="{ opacity: 0, y: -60 }"
+  [motion]="{ opacity: 1, y: 0 }"
+  [transition]="{ type: 'spring', stiffness: 100, damping: 14, mass: 1, delay: 0.1 }"
+  class="fixed top-3 sm:top-4 lg:top-5 left-3 sm:left-4 lg:left-5 right-3 sm:right-4 lg:right-5 h-14 sm:h-16 lg:h-20 px-4 sm:px-6 lg:px-8 flex justify-between items-center z-[130] transition-[background,border-color] duration-500 rounded-2xl border border-white/10 bg-black/40 backdrop-blur-md overflow-hidden pointer-events-auto"
+>
+  <div
+    class="absolute top-0 inset-x-8 h-px bg-gradient-to-r from-transparent via-[var(--theme-accent)]/20 to-transparent"
+  ></div>
+  <div class="flex items-center gap-4">
+    <div class="flex flex-col gap-0.5">
+      <div class="flex items-baseline">
+        <h1
+          class="text-2xl md:text-3xl font-semibold tracking-widest text-tier-1 uppercase truncate max-w-[200px] md:max-w-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 lg:relative lg:left-auto lg:top-auto lg:translate-x-0 lg:translate-y-0"
+        >
+          {{ scrambledTitle() }}
+        </h1>
+      </div>
+    </div>
+  </div>
+  <div class="flex items-center gap-4 lg:gap-8">
+    <a
+      [href]="mailto"
+      class="hidden md:flex items-center gap-3 px-4 py-2.5 border-2 border-[var(--theme-accent)] bg-[var(--theme-accent)]/10 hover:bg-[var(--theme-accent)] text-[var(--theme-accent)] hover:text-black transition-all rounded-lg font-mono text-[0.65rem] tracking-[0.2em] uppercase font-bold shadow-[0_0_15px_rgb(var(--theme-accent-rgb)/0.15)]"
+    >
+      <svg [icon]="icons.Mail" [size]="14" [strokeWidth]="2.5"></svg>
+      <span>LET'S CONNECT</span>
+    </a>
+    <div class="hidden lg:flex items-center gap-8">
+      <div class="flex flex-col items-end gap-1">
+        <span class="text-[0.55rem] text-tier-3 font-mono tracking-widest uppercase whitespace-nowrap"
+          >LOC: GAZA, PS · 31.50°N 34.46°E</span
+        >
+        <span class="text-xs font-mono text-tier-2 tabular-nums"
+          >{{ clock().date }} | {{ clock().hour }}<span class="animate-blink">:</span
+          >{{ clock().minute }}</span
+        >
+      </div>
+    </div>
+  </div>
+</header>

@@ -1,0 +1,253 @@
+<div class="w-full h-full flex flex-col gap-4 relative overflow-hidden font-inter pointer-events-auto">
+  <div class="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-0 lg:gap-9 min-h-0 relative z-10 pt-2 lg:pt-10">
+    <div class="lg:col-span-7 flex flex-col justify-between py-0">
+      <div class="relative pt-1 sm:pt-2 lg:pt-6">
+        <app-typing-headline></app-typing-headline>
+        <p
+          class="text-xs sm:text-sm lg:text-base text-white/60 max-w-xl font-inter leading-relaxed mt-4 sm:mt-5 lg:mt-6 mb-4 sm:mb-5 lg:mb-6"
+        >
+          I'm open to AI engineering and full-stack roles, remote or freelance.
+        </p>
+        <div class="flex flex-row items-center gap-3 sm:gap-4 mt-2 sm:mt-3 lg:mt-5 flex-wrap">
+          <span
+            class="text-xs sm:text-sm font-satoshi font-bold bg-accent text-black rounded-full px-3 py-1 tracking-wider uppercase flex items-center gap-2"
+            ><div class="w-1.5 h-1.5 bg-black rounded-full animate-pulse"></div>
+            Get In Touch</span
+          >
+          <button
+            (click)="isModalOpen.set(true)"
+            class="group relative flex items-center justify-between gap-3.5 sm:gap-4 px-4 sm:px-6 py-2 sm:py-2.5 rounded-full border border-accent/40 hover:border-accent/80 bg-transparent hover:bg-accent/[0.08] text-white font-bold font-satoshi text-xs sm:text-sm transition-all duration-300 shadow-[0_0_16px_rgb(var(--theme-accent-rgb)/0.2)] hover:shadow-[0_0_26px_rgb(var(--theme-accent-rgb)/0.4)] cursor-pointer active:scale-95"
+          >
+            <span class="group-hover:text-accent-light transition-colors">Send a Message</span>
+            <div
+              class="w-6 h-6 sm:w-7 sm:h-7 border border-white/10 rounded-full flex items-center justify-center group-hover:border-accent/50 group-hover:bg-accent/10 transition-all"
+            >
+              <svg
+                [icon]="icons.ArrowRight"
+                [size]="13"
+                class="text-white/50 group-hover:text-accent transition-all"
+              ></svg>
+            </div>
+          </button>
+        </div>
+      </div>
+    </div>
+    <div class="lg:col-span-5 flex flex-col py-0 mt-0">
+      <div
+        [initial]="{ opacity: 0, x: 60 }"
+        [motion]="
+          isExiting()
+            ? { opacity: 0, x: 60, transition: { duration: 0.2, ease: [0.32, 0, 0.67, 0] } }
+            : { opacity: 1, x: 0, transition: { duration: 0.6, ease: [0.16, 1, 0.3, 1] } }
+        "
+        class="my-4 sm:my-5 lg:my-0 lg:mb-6"
+      >
+        <div class="text-xs sm:text-sm font-satoshi font-bold text-white/50 tracking-wider">
+          <span>SOCIALS</span>
+          <div class="w-10 sm:w-12 h-0.5 bg-accent mt-1"></div>
+        </div>
+      </div>
+      <div class="hidden lg:flex flex-col gap-6">
+        @for (social of socials; track $index; let index = $index) {
+          @let enterDelay = index * 0.14;
+          @let exitDelay = index * 0.06;
+          <a
+            [href]="social.href"
+            [attr.target]="social.external ? '_blank' : null"
+            [attr.rel]="social.external ? 'noopener noreferrer' : null"
+            [initial]="{ opacity: 0, x: 140 }"
+            [motion]="
+              isExiting()
+                ? {
+                    opacity: 0,
+                    x: 140,
+                    transition: { duration: 0.28, delay: exitDelay, ease: [0.32, 0, 0.67, 0] },
+                  }
+                : {
+                    opacity: 1,
+                    x: 0,
+                    transition: {
+                      duration: 0.85,
+                      ease: [0.16, 1, 0.3, 1],
+                      delay: hasEntered ? 0 : enterDelay,
+                    },
+                  }
+            "
+            [whileHover]="{ scale: 1.01 }"
+            [whileTap]="{ scale: 0.99 }"
+            class="group relative block focus:outline-none cursor-pointer rounded-2xl"
+          >
+            <div
+              class="w-full flex items-center justify-between p-4 sm:p-5 rounded-2xl bg-[#0e1017]/45 hover:bg-[#121520]/60 backdrop-blur-xl border border-white/10 hover:border-accent/40 shadow-[0_10px_35px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)] transition-colors duration-300"
+            >
+              <div class="flex items-center gap-5">
+                <div
+                  class="p-4 bg-accent/10 text-accent rounded-xl group-hover:bg-accent/20 group-hover:scale-105 transition-all"
+                >
+                  <svg [icon]="social.icon" [size]="26"></svg>
+                </div>
+                <div>
+                  <h3
+                    class="text-lg sm:text-xl font-bold font-satoshi text-white group-hover:text-accent-light transition-colors"
+                  >
+                    {{ social.name }}
+                  </h3>
+                  <p
+                    class="text-sm sm:text-base text-white/50 font-inter group-hover:text-white/70 transition-colors mt-0.5"
+                  >
+                    {{ social.handle }}
+                  </p>
+                </div>
+              </div>
+              <div
+                class="w-9 h-9 border border-white/10 rounded-full flex items-center justify-center group-hover:border-accent/50 group-hover:bg-accent/10 transition-all"
+              >
+                <svg
+                  [icon]="icons.ArrowRight"
+                  [size]="16"
+                  class="text-white/50 group-hover:text-accent group-hover:translate-x-0.5 transition-all"
+                ></svg>
+              </div>
+            </div>
+          </a>
+        }
+      </div>
+      <div
+        [initial]="{ opacity: 0, x: 100 }"
+        [motion]="
+          isExiting()
+            ? { opacity: 0, x: 100, transition: { duration: 0.25, ease: [0.32, 0, 0.67, 0] } }
+            : { opacity: 1, x: 0, transition: { duration: 0.85, ease: [0.16, 1, 0.3, 1], delay: 0.1 } }
+        "
+        class="block lg:hidden w-full pb-24"
+      >
+        <app-socials-accordion></app-socials-accordion>
+      </div>
+    </div>
+  </div>
+  <ng-container *bodyPortal>
+    <ng-container *presence="isModalOpen()">
+      <div class="fixed inset-0 z-[200] flex items-center justify-center p-4">
+        <div
+          [initial]="{ opacity: 0 }"
+          [motion]="{ opacity: 1 }"
+          [exit]="{ opacity: 0 }"
+          (click)="isModalOpen.set(false)"
+          class="absolute inset-0 bg-black/80 backdrop-blur-md"
+        ></div>
+        <div
+          [initial]="{ opacity: 0, scale: 0.95, y: 20 }"
+          [motion]="{ opacity: 1, scale: 1, y: 0 }"
+          [exit]="{ opacity: 0, scale: 0.95, y: 20 }"
+          [transition]="{ type: 'spring', stiffness: 300, damping: 30 }"
+          class="relative w-full max-w-xl bg-[#0d0d0d] border border-white/10 rounded-2xl p-8 shadow-[0_0_50px_rgb(var(--theme-accent-rgb)/0.15)] flex flex-col gap-6"
+        >
+          <button
+            (click)="isModalOpen.set(false)"
+            class="absolute top-6 right-6 text-white/60 hover:text-white transition-colors"
+          >
+            <svg [icon]="icons.X" [size]="20"></svg>
+          </button>
+          <div>
+            <span class="text-[0.65rem] font-satoshi font-medium text-accent uppercase tracking-wider"
+              >CONTACT FORM</span
+            >
+            <h3 class="text-2xl font-bold font-satoshi text-white mt-1">Send a Message</h3>
+            <p class="text-xs text-white/60 font-inter mt-1">
+              Fill in the details below and I'll get back to you.
+            </p>
+          </div>
+          <div class="flex flex-col gap-4">
+            <div class="grid grid-cols-2 gap-4">
+              <div class="relative">
+                <div class="absolute inset-y-0 left-4 flex items-center pointer-events-none text-white/20">
+                  <svg [icon]="icons.User" [size]="16"></svg>
+                </div>
+                <input
+                  type="text"
+                  placeholder="Your Name"
+                  [value]="form().name"
+                  (input)="patch('name', $event)"
+                  class="w-full bg-black border border-white/5 rounded-lg py-3.5 pl-12 pr-4 text-sm text-white placeholder-white/50 focus:border-accent/50 focus:outline-none transition-all font-inter"
+                />
+              </div>
+              <div class="relative">
+                <div class="absolute inset-y-0 left-4 flex items-center pointer-events-none text-white/20">
+                  <svg [icon]="icons.AtSign" [size]="16"></svg>
+                </div>
+                <input
+                  type="email"
+                  placeholder="Your Email"
+                  [value]="form().email"
+                  (input)="patch('email', $event)"
+                  class="w-full bg-black border border-white/5 rounded-lg py-3.5 pl-12 pr-4 text-sm text-white placeholder-white/50 focus:border-accent/50 focus:outline-none transition-all font-inter"
+                />
+              </div>
+            </div>
+            <div class="hidden" aria-hidden="true">
+              <input
+                type="text"
+                name="honeypot"
+                [value]="form().honeypot"
+                (input)="patch('honeypot', $event)"
+                tabindex="-1"
+                autocomplete="off"
+              />
+            </div>
+            <div class="relative">
+              <div class="absolute inset-y-0 left-4 flex items-center pointer-events-none text-white/20">
+                <svg [icon]="icons.AlignLeft" [size]="16"></svg>
+              </div>
+              <input
+                type="text"
+                placeholder="Subject"
+                [value]="form().subject"
+                (input)="patch('subject', $event)"
+                class="w-full bg-black border border-white/5 rounded-lg py-3.5 pl-12 pr-4 text-sm text-white placeholder-white/50 focus:border-accent/50 focus:outline-none transition-all font-inter"
+              />
+            </div>
+            <div class="relative">
+              <div class="absolute top-4 left-4 pointer-events-none text-white/20">
+                <svg [icon]="icons.MessageSquare" [size]="16"></svg>
+              </div>
+              <textarea
+                placeholder="Your Message"
+                rows="4"
+                [value]="form().message"
+                (input)="patch('message', $event)"
+                class="w-full bg-black border border-white/5 rounded-lg py-3.5 pl-12 pr-4 text-sm text-white placeholder-white/50 focus:border-accent/50 focus:outline-none transition-all font-inter resize-none"
+              ></textarea>
+            </div>
+            @if (error()) {
+              <p class="text-xs text-red-400 font-inter" role="alert">{{ error() }}</p>
+            }
+            @if (sendFailed()) {
+              <p class="text-xs text-red-400 font-inter" role="alert">
+                Your message was not sent. Please try again, or email me at
+                <a [href]="'mailto:' + email" class="underline underline-offset-2 text-white">{{ email }}</a
+                >.
+              </p>
+            }
+            @if (isSent()) {
+              <p class="text-xs text-green-500 font-inter">Message sent successfully!</p>
+            }
+            <button
+              (click)="submit()"
+              [disabled]="isSending() || isSent()"
+              [class]="`group relative flex items-center justify-between w-full h-[52px] px-6 rounded-xl border border-accent/50 hover:border-accent/90 bg-accent/[0.08] hover:bg-accent/[0.18] text-white text-base font-bold font-satoshi tracking-wide transition-all duration-300 hover:scale-[1.01] active:scale-[0.99] shadow-[0_0_25px_rgb(var(--theme-accent-rgb)/0.2)] hover:shadow-[0_0_35px_rgb(var(--theme-accent-rgb)/0.4)] ${isSending() || isSent() ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`"
+            >
+              <span class="group-hover:text-accent-light transition-colors">{{
+                isSending() ? 'Sending...' : isSent() ? 'Sent!' : 'Submit Message'
+              }}</span>
+              <svg
+                [icon]="icons.ArrowRight"
+                [size]="18"
+                class="text-accent group-hover:translate-x-1 transition-transform"
+              ></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+  </ng-container>
+</div>

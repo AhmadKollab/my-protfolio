@@ -1,0 +1,722 @@
+<div class="relative font-inter pointer-events-auto">
+  <div class="flex flex-col gap-4 pb-8 pt-0 bento-section">
+    <div class="flex flex-col gap-4 pt-0 relative">
+      <div class="w-full h-px bg-white/5 relative mt-2">
+        <div class="absolute -top-1 -right-1 w-2 h-2 border border-white/10"></div>
+        <div class="absolute -bottom-1 -left-1 w-2 h-2 border border-white/10"></div>
+      </div>
+    </div>
+    @if (isMobile()) {
+      <div
+        [initial]="{ opacity: 0 }"
+        [motion]="{ opacity: 1 }"
+        [transition]="{ duration: 0.3 }"
+        class="grid grid-cols-2 gap-3.5 pt-2 pb-28 relative"
+      >
+        @for (project of projects; track $index; let idx = $index) {
+          @let enterDelay = 0.05 + idx * 0.14;
+          @let exitDelay = (projects.length - 1 - idx) * 0.08;
+          <button
+            [initial]="{ opacity: 0, y: 280 }"
+            [motion]="
+              isExiting()
+                ? {
+                    opacity: 0,
+                    y: 280,
+                    transition: { duration: 0.38, delay: exitDelay, ease: [0.32, 0, 0.67, 0] },
+                  }
+                : {
+                    opacity: 1,
+                    y: 0,
+                    transition: {
+                      duration: 0.85,
+                      ease: [0.16, 1, 0.3, 1],
+                      delay: hasEntered ? 0 : enterDelay,
+                    },
+                  }
+            "
+            (click)="handleCardClick(project.id, $event)"
+            class="group relative flex flex-col items-center justify-between p-3.5 rounded-2xl bg-[#0e1017]/55 backdrop-blur-xl border border-white/10 hover:border-accent/40 active:scale-[0.95] transition-all duration-200 overflow-hidden text-center cursor-pointer shadow-[0_8px_24px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.06)] focus:outline-none min-h-[178px]"
+          >
+            <div class="w-full flex items-center justify-between text-[10px] font-mono text-white/60 mb-1">
+              <span class="tracking-wider">0{{ idx + 1 }}</span>
+              <div class="flex items-center gap-1.5">
+                <span
+                  [class]="`w-1.5 h-1.5 rounded-full ${isDone(project) ? 'bg-emerald-400' : 'bg-amber-400 animate-pulse'}`"
+                ></span>
+                <span class="text-[9px] uppercase tracking-wider text-white/50">{{ project.status }}</span>
+              </div>
+            </div>
+            <div class="py-2 flex items-center justify-center shrink-0">
+              <app-folder
+                [items]="folderItemsMap.get(project.id)!"
+                [options]="{
+                  mode: 'flap',
+                  variant: 'glass',
+                  color: accent,
+                  size: 0.41,
+                  label: project.name,
+                  theme: 'dark',
+                  intro: true,
+                  introDelay: enterDelay,
+                  outro: isExiting(),
+                  outroDelay: exitDelay,
+                }"
+              ></app-folder>
+            </div>
+            <div class="w-full mt-1 flex flex-col items-center">
+              <h3
+                class="font-satoshi font-bold text-sm text-white group-hover:text-accent-light transition-colors tracking-tight truncate max-w-full"
+              >
+                {{ project.name }}
+              </h3>
+              <span
+                class="text-[10px] font-mono text-white/60 uppercase tracking-wider mt-0.5 truncate max-w-full"
+                >{{ project.category || project.stack[0] }}</span
+              >
+            </div>
+          </button>
+        }
+      </div>
+    } @else {
+      <div
+        [initial]="{ opacity: 0 }"
+        [motion]="{ opacity: 1 }"
+        [transition]="{ duration: 0.3 }"
+        class="flex flex-col gap-6 pt-4 relative w-full"
+      >
+        @for (row of projectRows; track $index; let rowIndex = $index) {
+          @let expandedIndex = expandedIndexOf(row);
+          @let hasExpandedInRow = expandedIndex !== -1;
+          @let gridTemplateColumns = columns(expandedIndex);
+          @let gridGap = hasExpandedInRow ? '0px' : '18px';
+          <div
+            [style]="{
+              display: 'grid',
+              gridTemplateColumns: gridTemplateColumns,
+              gap: gridGap,
+              transition:
+                'grid-template-columns 700ms cubic-bezier(0.16, 1, 0.3, 1), gap 700ms cubic-bezier(0.16, 1, 0.3, 1)',
+            }"
+            class="w-full items-start relative"
+          >
+            @for (project of row; track $index; let cardIndex = $index) {
+              @let isExpanded = !isMobile() && selectedId() === project.id;
+              @let isSiblingExpanded = hasExpandedInRow && !isExpanded;
+              @let origin =
+                cardIndex === 0 ? 'origin-left' : cardIndex === 1 ? 'origin-center' : 'origin-right';
+              @let projectIndex = indexOf(project);
+              @let enterDelay = 0.05 + projectIndex * 0.14;
+              @let exitDelay = (projects.length - 1 - projectIndex) * 0.08;
+              <div
+                [attr.data-project]="project.id"
+                [initial]="{ opacity: 0, y: 320 }"
+                [motion]="
+                  isExiting()
+                    ? {
+                        opacity: 0,
+                        y: 320,
+                        transition: { duration: 0.38, delay: exitDelay, ease: [0.32, 0, 0.67, 0] },
+                      }
+                    : isSiblingExpanded
+                      ? { opacity: 0, y: 0, transition: { duration: 0.3 } }
+                      : {
+                          opacity: 1,
+                          y: 0,
+                          transition: {
+                            duration: 0.85,
+                            ease: [0.16, 1, 0.3, 1],
+                            delay: hasEntered ? 0 : enterDelay,
+                          },
+                        }
+                "
+                [class]="`w-full min-w-0 ${origin} ${isExpanded ? 'z-20 h-auto overflow-visible' : isSiblingExpanded ? 'pointer-events-none overflow-hidden' : 'h-auto overflow-visible'}`"
+              >
+                <div
+                  [class]="`w-full flex flex-col gap-2.5 group relative rounded-2xl border transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] ${isExpanded ? 'p-6 sm:p-8 pt-5 sm:pt-6 bg-[#0c0d14]/85 backdrop-blur-2xl border-accent/50 shadow-[0_20px_70px_rgba(0,0,0,0.85),0_0_35px_rgb(var(--theme-accent-rgb)/0.18),inset_0_1px_0_rgba(255,255,255,0.1)] h-auto' : isSiblingExpanded ? '!p-0 !m-0 !border-0 opacity-0 overflow-hidden pointer-events-none' : 'p-4 sm:p-5 bg-[#0e1017]/45 hover:bg-[#121520]/60 backdrop-blur-xl border-white/10 hover:border-accent/40 shadow-[0_10px_35px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)] cursor-pointer h-auto min-h-[148px]'}`"
+                  (click)="expand(project.id, isExpanded)"
+                >
+                  <div
+                    [class]="`w-full flex items-center ${isExpanded ? 'justify-end -mt-1 sm:-mt-1.5 sm:-mr-2' : 'justify-between'}`"
+                  >
+                    @if (!isExpanded) {
+                      <div class="flex items-center gap-2">
+                        <div
+                          [class]="`w-1.5 h-1.5 rounded-full ${isDone(project) ? 'bg-emerald-400' : 'bg-amber-400 animate-pulse'}`"
+                        ></div>
+                        <span class="text-[0.65rem] font-mono font-medium text-white/50 tracking-wider"
+                          >[{{ project.status }}]</span
+                        >
+                      </div>
+                      @if (project.access === 'CLASSIFIED') {
+                        <span
+                          class="-my-1 -rotate-3 rounded-sm border border-[#ff4d4d] bg-[#12080a] px-1.5 py-0.5 text-[0.6rem] font-mono font-bold tracking-wider text-[#ff4d4d]"
+                          >CLASSIFIED</span
+                        >
+                      }
+                    }
+                    @if (isExpanded) {
+                      <div class="flex items-center gap-2.5">
+                        <div
+                          class="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white/[0.04] border border-white/10"
+                        >
+                          <div
+                            [class]="`w-1.5 h-1.5 rounded-full ${isDone(project) ? 'bg-emerald-400' : 'bg-amber-400 animate-pulse'}`"
+                          ></div>
+                          <span class="text-[0.65rem] font-mono font-medium text-white/60 tracking-wider"
+                            >[{{ project.status }}]</span
+                          >
+                        </div>
+                        <button
+                          type="button"
+                          (click)="$event.stopPropagation(); selectedId.set(null)"
+                          class="flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/5 hover:bg-white/15 border border-white/10 text-white/60 hover:text-white text-xs font-mono transition-colors cursor-pointer"
+                        >
+                          <svg [icon]="icons.Minus" [size]="13"></svg>
+                          <span>Collapse</span>
+                        </button>
+                      </div>
+                    }
+                  </div>
+                  <div
+                    [class]="`w-full ${isExpanded ? 'grid grid-cols-1 lg:grid-cols-[1.15fr_1fr] gap-8 items-start' : 'flex flex-col gap-3'}`"
+                  >
+                    <div class="flex flex-col w-full">
+                      <div
+                        [class]="`flex flex-col lg:flex-row items-center ${isExpanded ? 'lg:items-center gap-5 pt-1 pl-2' : 'gap-4 sm:gap-5'} transition-all duration-300`"
+                      >
+                        <div class="relative shrink-0 pl-1 pt-1">
+                          <app-folder
+                            [items]="folderItemsMap.get(project.id)!"
+                            [options]="{
+                              mode: 'flap',
+                              variant: 'glass',
+                              color: accent,
+                              size: isExpanded ? 0.48 : 0.43,
+                              label: project.name,
+                              theme: 'dark',
+                              open: isExpanded,
+                              intro: true,
+                              introDelay: enterDelay,
+                              outro: isExiting(),
+                              outroDelay: exitDelay,
+                            }"
+                          ></app-folder>
+                        </div>
+                        <div
+                          [class]="`flex flex-col items-center lg:items-start text-center lg:text-left transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${isExpanded ? 'lg:ml-8' : ''}`"
+                        >
+                          <h3
+                            [class]="`font-bold font-satoshi tracking-tight transition-colors ${isExpanded ? 'text-2xl lg:text-3xl text-accent' : 'text-base lg:text-xl text-white group-hover:text-accent'}`"
+                          >
+                            {{ project.name }}
+                          </h3>
+                          <div class="flex flex-wrap gap-1.5 mt-1.5 justify-center lg:justify-start">
+                            @for (tech of project.stack.slice(0, isExpanded ? 6 : 3); track $index) {
+                              <span
+                                class="text-[0.62rem] font-satoshi font-medium text-white/50 border border-white/10 px-2 py-0.5 rounded uppercase tracking-wider bg-white/[0.02]"
+                                >{{ tech }}</span
+                              >
+                            }
+                          </div>
+                        </div>
+                      </div>
+                      <ng-container *presence="isExpanded">
+                        <div
+                          [initial]="{ opacity: 0, height: 0 }"
+                          [motion]="{ opacity: 1, height: 'auto' }"
+                          [exit]="{ opacity: 0, height: 0 }"
+                          [transition]="{
+                            height: { duration: 0.7, ease: [0.16, 1, 0.3, 1] },
+                            opacity: { duration: 0.35, ease: 'easeOut' },
+                          }"
+                          class="overflow-hidden w-full pt-5 flex flex-col gap-5"
+                        >
+                          <div>
+                            <div
+                              class="flex items-center gap-2 text-[11px] font-mono tracking-widest text-white/60 uppercase mb-2"
+                            >
+                              <span class="w-1 h-3 bg-accent inline-block"></span>
+                              <span>{{ project.category || 'SYSTEMS' }}</span>
+                            </div>
+                            <p class="text-sm sm:text-base text-white/85 leading-relaxed font-sans">
+                              <app-fast-typing-text
+                                [text]="project.primaryDescription"
+                                [delay]="140"
+                                [speed]="8"
+                                [charsPerTick]="2"
+                              ></app-fast-typing-text>
+                            </p>
+                          </div>
+                          <app-project-metrics [project]="project" />
+                          <div class="p-3.5 rounded-xl bg-black/50 border border-white/5">
+                            <span
+                              class="text-[10px] font-mono text-accent-light uppercase tracking-wider block mb-1"
+                              >Architecture Blueprint</span
+                            >
+                            <p class="text-xs sm:text-sm text-white/60 font-inter leading-relaxed">
+                              <app-fast-typing-text
+                                [text]="project.architecture"
+                                [delay]="280"
+                                [speed]="8"
+                                [charsPerTick]="2"
+                              ></app-fast-typing-text>
+                            </p>
+                          </div>
+                          @if (project.details && project.details.length > 0) {
+                            <div>
+                              <span
+                                class="text-[10px] font-mono uppercase tracking-wider text-white/60 block mb-2"
+                                >Core Capabilities</span
+                              >
+                              <ul class="space-y-1.5">
+                                @for (detail of project.details; track $index; let idx = $index) {
+                                  <li class="flex items-start gap-2 text-xs sm:text-sm text-white/70">
+                                    <span class="text-accent font-mono text-sm leading-none mt-0.5">›</span>
+                                    <app-fast-typing-text
+                                      [text]="detail"
+                                      [delay]="380 + idx * 70"
+                                      [speed]="6"
+                                      [charsPerTick]="3"
+                                    ></app-fast-typing-text>
+                                  </li>
+                                }
+                              </ul>
+                            </div>
+                          }
+                          @if (project.github || project.links || project.sourceNote) {
+                            <div class="pt-2 flex flex-wrap gap-2.5">
+                              @for (link of linksOf(project); track link.url) {
+                                <a
+                                  [href]="link.url"
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  (click)="$event.stopPropagation()"
+                                  class="inline-flex items-center gap-2 px-4 py-2 bg-white/5 hover:bg-white/15 border border-white/20 hover:border-accent/50 rounded-xl text-xs font-mono font-bold text-white transition-all shadow-sm active:scale-95"
+                                >
+                                  @if (isGithub(link)) {
+                                    <svg [icon]="icons.Github" [size]="14" class="text-white/80"></svg>
+                                  }
+                                  <span>{{ link.label }}</span>
+                                  <svg [icon]="icons.ExternalLink" [size]="12" class="text-white/60"></svg>
+                                </a>
+                              }
+                              @if (project.sourceNote) {
+                                <span
+                                  class="inline-flex items-center px-4 py-2 border border-white/15 rounded-xl text-xs font-mono font-bold text-white/60"
+                                  >{{ project.sourceNote }}</span
+                                >
+                              }
+                            </div>
+                          }
+                        </div>
+                      </ng-container>
+                    </div>
+                    <ng-container *presence="isExpanded && project.access === 'CLASSIFIED'">
+                      <div
+                        [initial]="{ opacity: 0, height: 0 }"
+                        [motion]="{ opacity: 1, height: 'auto' }"
+                        [exit]="{ opacity: 0, height: 0 }"
+                        [transition]="{
+                          height: { duration: 0.7, ease: [0.16, 1, 0.3, 1] },
+                          opacity: { duration: 0.35, ease: 'easeOut' },
+                        }"
+                        class="overflow-hidden w-full"
+                      >
+                        <app-classified-file class="pt-5" />
+                      </div>
+                    </ng-container>
+                    <ng-container *presence="isExpanded && project.images && project.images.length > 0">
+                      <div
+                        [initial]="{ opacity: 0, height: 0 }"
+                        [motion]="{ opacity: 1, height: 'auto' }"
+                        [exit]="{ opacity: 0, height: 0 }"
+                        [transition]="{
+                          height: { duration: 0.7, ease: [0.16, 1, 0.3, 1] },
+                          opacity: { duration: 0.35, ease: 'easeOut' },
+                        }"
+                        class="overflow-hidden w-full"
+                      >
+                        <div class="flex flex-col items-center lg:items-end w-full">
+                          <div
+                            class="relative w-full max-w-[490px] lg:mr-4"
+                            [class.mb-20]="project.phoneImages"
+                          >
+                            <div
+                              class="flex flex-col items-center justify-center select-none pt-1"
+                              [class]="project.phoneImages ? 'w-[calc(100%-84px)]' : 'w-full'"
+                            >
+                              <div
+                                (click)="$event.stopPropagation(); showMockupModal.set(true)"
+                                class="relative rounded-2xl border-[3px] border-[#2c2d33] bg-[#0c0d10] p-2 sm:p-2.5 shadow-[0_25px_60px_rgba(0,0,0,0.95),inset_0_1px_1px_rgba(255,255,255,0.2)] w-full max-w-[490px] aspect-[16/10] flex flex-col overflow-hidden group/monitor cursor-pointer"
+                              >
+                                <div
+                                  class="absolute top-1.5 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-black border border-white/20 z-20"
+                                ></div>
+                                <div
+                                  class="relative w-full h-full rounded-lg overflow-hidden bg-black flex items-center justify-center"
+                                >
+                                  <ng-container
+                                    *presenceKey="activeImageIndex() % project.images.length; let shown"
+                                  >
+                                    <img
+                                      [src]="project.images[shown]"
+                                      [alt]="project.name"
+                                      [initial]="{ x: '100%' }"
+                                      [motion]="{ x: '0%' }"
+                                      [exit]="{ x: '-100%' }"
+                                      [transition]="{ duration: 0.55, ease: [0.32, 0.72, 0, 1] }"
+                                      class="absolute inset-0 w-full h-full object-contain select-none"
+                                    />
+                                  </ng-container>
+                                  <div
+                                    class="absolute inset-0 pointer-events-none bg-gradient-to-tr from-transparent via-white/[0.03] to-transparent z-10"
+                                  ></div>
+                                  <div
+                                    class="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-md bg-black/80 backdrop-blur border border-white/15 text-[9px] font-mono text-white/80 flex items-center gap-1 opacity-0 group-hover/monitor:opacity-100 transition-opacity z-20"
+                                  >
+                                    <svg [icon]="icons.Eye" [size]="10"></svg>
+                                    <span>View Image</span>
+                                  </div>
+                                </div>
+                              </div>
+                              <div
+                                class="w-10 h-7 bg-gradient-to-b from-[#2a2c33] to-[#141518] border-x border-white/10 -mt-0.5"
+                              ></div>
+                              <div
+                                class="w-36 h-2 rounded-t-md bg-gradient-to-r from-[#1c1d22] via-[#353842] to-[#1c1d22] border-t border-x border-white/20 shadow-2xl"
+                              ></div>
+                            </div>
+                            @if (project.phoneImages) {
+                              <div
+                                (click)="$event.stopPropagation(); showMockupModal.set(true)"
+                                class="absolute right-0 -bottom-14 z-30 w-[118px] aspect-[9/20] rounded-[16px] border-[1.5px] border-[#383a44] bg-[#0b0c10] p-1 shadow-[0_18px_45px_rgba(0,0,0,0.95),inset_0_1px_1px_rgba(255,255,255,0.2)] cursor-pointer select-none"
+                              >
+                                <div class="relative w-full h-full rounded-[12px] overflow-hidden bg-black">
+                                  <ng-container
+                                    *presenceKey="activeImageIndex() % project.phoneImages.length; let shown"
+                                  >
+                                    <img
+                                      [src]="project.phoneImages[shown]"
+                                      [alt]="`${project.name} in the mobile app`"
+                                      [initial]="{ x: '100%' }"
+                                      [motion]="{ x: '0%' }"
+                                      [exit]="{ x: '-100%' }"
+                                      [transition]="{ duration: 0.55, ease: [0.32, 0.72, 0, 1] }"
+                                      class="absolute inset-0 w-full h-full object-cover select-none"
+                                    />
+                                  </ng-container>
+                                </div>
+                              </div>
+                            }
+                          </div>
+                          @if (project.caption) {
+                            <p class="w-full max-w-[490px] lg:mr-4 text-xs text-white/60 font-inter">
+                              {{ project.caption }}
+                            </p>
+                          }
+                        </div>
+                      </div>
+                    </ng-container>
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+    }
+  </div>
+  <ng-container *bodyPortal>
+    <ng-container *presence="isMobile() && selectedId()">
+      <div
+        class="fixed inset-0 z-[300] flex items-center justify-center p-2 sm:p-4 lg:p-6 select-none font-sans"
+      >
+        <div
+          [initial]="{ opacity: 0 }"
+          [motion]="{ opacity: 1 }"
+          [exit]="{ opacity: 0 }"
+          [transition]="{ duration: 0.2 }"
+          (click)="selectedId.set(null)"
+          class="fixed inset-0 bg-black/85 backdrop-blur-md"
+        ></div>
+        <div
+          [initial]="
+            clickOrigin()
+              ? { opacity: 0, x: clickOrigin()!.x, y: clickOrigin()!.y, scale: 0.15 }
+              : { opacity: 0, scale: 0.88, y: 25 }
+          "
+          [motion]="{ opacity: 1, x: 0, y: 0, scale: 1 }"
+          [exit]="
+            clickOrigin()
+              ? {
+                  opacity: 0,
+                  x: clickOrigin()!.x,
+                  y: clickOrigin()!.y,
+                  scale: 0.15,
+                  transition: { duration: 0.22, ease: [0.32, 0, 0.67, 0] },
+                }
+              : { opacity: 0, scale: 0.88, y: 20, transition: { duration: 0.2, ease: 'easeOut' } }
+          "
+          [transition]="{ duration: 0.36, ease: [0.16, 1, 0.3, 1] }"
+          [class]="`relative z-10 w-full bg-[#08080a] border border-white/10 shadow-[0_25px_90px_rgba(0,0,0,0.95),0_0_1px_rgba(255,255,255,0.2)] flex flex-col overflow-hidden will-change-transform transform-gpu ${isMaximized() ? 'h-[98vh] max-w-[98vw] rounded-none' : 'max-h-[94dvh] sm:max-h-[92vh] h-[90dvh] sm:h-[88vh] w-[96vw] sm:w-[95vw] max-w-[1440px] rounded-2xl'}`"
+        >
+          <div
+            class="h-12 sm:h-14 bg-[#08080a] border-b border-white/[0.08] flex items-center justify-between px-4 sm:px-8 shrink-0"
+          >
+            <div class="flex items-center gap-3 text-white/50">
+              <div class="grid grid-cols-3 gap-[3px] w-3.5 h-3.5 shrink-0">
+                @for (item of dots; track $index; let i = $index) {
+                  <div class="w-[2.5px] h-[2.5px] bg-white/40 rounded-[0.5px]"></div>
+                }
+              </div>
+              <span class="text-xs font-mono tracking-wider text-white/60 uppercase"
+                >PROJECT {{ activeProject().id }}</span
+              >
+            </div>
+            <div class="flex items-center gap-2 sm:gap-4 text-white/50 shrink-0">
+              <button
+                (click)="selectedId.set(null)"
+                aria-label="Minimize"
+                class="hidden sm:inline-flex hover:text-white transition-colors cursor-pointer p-1"
+              >
+                <svg [icon]="icons.Minus" [size]="15"></svg>
+              </button>
+              <button
+                (click)="isMaximized.set(!isMaximized())"
+                aria-label="Maximize"
+                class="hidden sm:inline-flex hover:text-white transition-colors cursor-pointer p-1"
+              >
+                <svg [icon]="icons.Square" [size]="13"></svg>
+              </button>
+              <button
+                (click)="selectedId.set(null)"
+                aria-label="Close"
+                class="hover:text-white hover:bg-white/10 p-1.5 rounded-lg transition-colors cursor-pointer text-white/70"
+              >
+                <svg [icon]="icons.X" [size]="18"></svg>
+              </button>
+            </div>
+          </div>
+          <div
+            [initial]="{ opacity: 0, y: 15 }"
+            [motion]="{ opacity: 1, y: 0 }"
+            [transition]="{ duration: 0.25, delay: 0.08, ease: [0.16, 1, 0.3, 1] }"
+            class="flex flex-col flex-1 overflow-hidden"
+          >
+            <div
+              class="px-4 sm:px-10 pt-4 sm:pt-5 pb-3 flex items-center justify-between text-xs font-mono tracking-wider shrink-0"
+            >
+              <div class="flex items-center gap-2.5 text-white/60">
+                <span class="text-white/60">PROJECTS</span>
+                <span class="text-white/20">/</span>
+                <span class="text-white/90 font-medium">{{ activeProject().name }}</span>
+              </div>
+              <div class="flex items-center gap-2 text-[11px] font-mono text-white/70">
+                <span>{{ activeProject().status || 'IN PROGRESS' }}</span>
+                <span
+                  class="w-2 h-2 rounded-full bg-accent inline-block shadow-[0_0_8px_rgb(var(--theme-accent-rgb)/0.8)]"
+                ></span>
+              </div>
+            </div>
+            <div class="mx-4 sm:mx-10 border-b border-white/[0.08]"></div>
+            @for (current of [activeProject().id]; track current) {
+              <div
+                [initial]="{ opacity: 0, y: 15 }"
+                [motion]="{ opacity: 1, y: 0 }"
+                [transition]="{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }"
+                class="grid grid-cols-1 lg:grid-cols-[1.1fr_1fr] p-4 sm:p-10 lg:p-12 gap-6 sm:gap-8 lg:gap-14 overflow-y-auto custom-scrollbar flex-1 items-start"
+              >
+                <div class="flex flex-col h-full lg:min-h-[500px]">
+                  <div
+                    class="flex items-center gap-2 text-xs font-mono tracking-widest text-white/70 uppercase mb-3"
+                  >
+                    <span class="w-[3px] h-3.5 bg-accent inline-block"></span>
+                    <span>{{ activeProject().category || 'SYSTEMS' }}</span>
+                  </div>
+                  <h1
+                    class="font-doto text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-white uppercase mb-4 sm:mb-6 leading-tight"
+                  >
+                    {{ activeProject().name }}<span class="text-accent font-doto">.</span>
+                  </h1>
+                  <div class="flex flex-wrap gap-1.5 sm:gap-2.5 mb-5 sm:mb-7">
+                    @for (tech of activeProject().stack; track $index) {
+                      <span
+                        class="px-3 sm:px-4 py-1 sm:py-1.5 rounded-full border border-white/20 bg-[#121316] text-[10px] sm:text-[11px] font-mono tracking-wider text-white/80 uppercase"
+                        >{{ tech }}</span
+                      >
+                    }
+                  </div>
+                  <p
+                    class="text-sm sm:text-base text-white/60 leading-relaxed font-sans mb-6 sm:mb-8 max-w-xl"
+                  >
+                    <app-fast-typing-text
+                      [text]="activeProject().primaryDescription"
+                      [delay]="140"
+                      [speed]="8"
+                      [charsPerTick]="2"
+                    ></app-fast-typing-text>
+                  </p>
+                  <app-project-metrics class="mb-6 sm:mb-8" [project]="activeProject()" />
+                  @if (activeProject().access === 'CLASSIFIED') {
+                    <app-classified-file class="mb-6 sm:mb-8" />
+                  }
+                  <div
+                    class="flex items-center gap-2 text-xs font-mono tracking-widest text-white/70 uppercase mb-4"
+                  >
+                    <span class="w-[3px] h-3.5 bg-accent inline-block"></span>
+                    <span>CORE CAPABILITIES</span>
+                  </div>
+                  <ul class="space-y-2.5 sm:space-y-3 mb-6 sm:mb-10">
+                    @for (detail of activeProject().details || []; track $index; let idx = $index) {
+                      <li class="flex items-center gap-3 text-sm text-white/80 font-sans">
+                        <span class="w-1.5 h-1.5 rounded-full bg-accent shrink-0"></span>
+                        <app-fast-typing-text
+                          [text]="detail"
+                          [delay]="300 + idx * 70"
+                          [speed]="6"
+                          [charsPerTick]="3"
+                        ></app-fast-typing-text>
+                      </li>
+                    }
+                  </ul>
+                  <div class="flex flex-wrap items-center gap-3 mb-6 lg:mb-0 lg:mt-auto">
+                    @for (link of linksOf(activeProject()); track link.url) {
+                      <a
+                        [href]="link.url"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="inline-flex items-center gap-2.5 px-4 sm:px-5 py-3 rounded-xl border border-white/15 bg-[#0d0e12] hover:bg-[#14151a] hover:border-accent/50 text-white/90 hover:text-white transition-all duration-300 group cursor-pointer shadow-lg hover:shadow-[0_0_25px_rgb(var(--theme-accent-rgb)/0.25)] hover:scale-[1.02] active:scale-[0.98]"
+                      >
+                        @if (isGithub(link)) {
+                          <svg
+                            [icon]="icons.Github"
+                            [size]="18"
+                            class="text-white/80 group-hover:text-accent-light group-hover:scale-110 transition-all"
+                          ></svg>
+                        }
+                        <span class="text-xs font-mono tracking-wider uppercase font-semibold">{{
+                          link.label
+                        }}</span>
+                        <svg
+                          [icon]="icons.ExternalLink"
+                          [size]="13"
+                          class="text-white/60 group-hover:text-white group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-all"
+                        ></svg>
+                      </a>
+                    }
+                    @if (activeProject().sourceNote) {
+                      <span
+                        class="inline-flex items-center px-4 py-3 rounded-xl border border-white/15 text-[11px] font-mono font-semibold text-white/60"
+                        >{{ activeProject().sourceNote }}</span
+                      >
+                    }
+                    @if (gallery().length) {
+                      <button
+                        type="button"
+                        (click)="showMockupModal.set(true)"
+                        class="inline-flex items-center gap-2.5 px-4 sm:px-5 py-3 rounded-xl border border-accent/40 bg-accent/10 hover:bg-accent/20 hover:border-accent/70 text-white transition-all duration-300 group cursor-pointer shadow-[0_0_20px_rgb(var(--theme-accent-rgb)/0.15)] hover:shadow-[0_0_25px_rgb(var(--theme-accent-rgb)/0.3)] hover:scale-[1.02] active:scale-[0.98]"
+                      >
+                        <svg
+                          [icon]="icons.Eye"
+                          [size]="18"
+                          class="text-accent-light group-hover:scale-110 transition-all"
+                        ></svg>
+                        <span class="text-xs font-mono tracking-wider uppercase font-semibold"
+                          >VIEW MOCKUPS</span
+                        >
+                        <span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-white/10 text-white/70">{{
+                          gallery().length
+                        }}</span>
+                      </button>
+                    }
+                  </div>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    </ng-container>
+  </ng-container>
+  <ng-container *bodyPortal>
+    <ng-container *presence="showMockupModal()">
+      <div
+        (click)="showMockupModal.set(false)"
+        class="fixed inset-0 z-[400] flex items-center justify-center p-4 sm:p-6 lg:p-10 select-none font-sans bg-black/85 backdrop-blur-md cursor-zoom-out"
+      >
+        <div
+          [initial]="{ opacity: 0, scale: 0.96, y: 20 }"
+          [motion]="{ opacity: 1, scale: 1, y: 0 }"
+          [exit]="{ opacity: 0, scale: 0.96, y: 20 }"
+          [transition]="{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }"
+          class="relative w-full max-w-5xl xl:max-w-6xl h-[70vh] sm:h-[75vh] max-h-[640px] flex flex-col rounded-2xl border border-accent/50 bg-[#0c0d14]/95 backdrop-blur-2xl shadow-[0_20px_70px_rgba(0,0,0,0.9),0_0_40px_rgb(var(--theme-accent-rgb)/0.2)] p-4 sm:p-6 overflow-hidden cursor-default z-10"
+          (click)="$event.stopPropagation()"
+        >
+          <div class="w-full flex items-center justify-between pb-3 border-b border-white/10 mb-3 shrink-0">
+            <div class="flex items-center gap-3">
+              <div class="w-2 h-2 rounded-full bg-accent shadow-[0_0_10px_var(--theme-accent)]"></div>
+              <span class="font-satoshi font-bold text-white text-base sm:text-lg tracking-tight"
+                >{{ activeProject().name }}
+                <span class="text-white/60 font-mono text-xs font-normal">/ PREVIEW</span></span
+              >
+            </div>
+            <div class="flex items-center gap-3">
+              @if (gallery().length > 1) {
+                <span
+                  class="px-2.5 py-0.5 rounded-full bg-white/5 border border-white/10 text-xs font-mono text-white/60"
+                  >{{ activeImageIndex() + 1 }} / {{ gallery().length }}</span
+                >
+              }
+              <button
+                type="button"
+                (click)="showMockupModal.set(false)"
+                class="p-1.5 rounded-lg bg-white/5 hover:bg-white/15 text-white/60 hover:text-white transition-colors cursor-pointer"
+                aria-label="Close"
+              >
+                <svg [icon]="icons.X" [size]="18"></svg>
+              </button>
+            </div>
+          </div>
+          <div
+            class="relative w-full flex-1 flex items-center justify-center rounded-xl bg-black/60 border border-white/5 overflow-hidden"
+          >
+            <img
+              [src]="gallery()[activeImageIndex()]"
+              [alt]="activeProject().name"
+              class="max-h-full max-w-full object-contain select-none"
+              [class]="
+                activeImageIndex() < activeProject().images.length
+                  ? 'p-2'
+                  : 'rounded-[20px] border-[5px] border-[#24262e] max-h-[96%]'
+              "
+            />
+            @if (gallery().length > 1) {
+              <button
+                type="button"
+                (click)="step($event, -1)"
+                class="absolute left-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/70 hover:bg-black/95 backdrop-blur-md border border-white/20 text-white flex items-center justify-center transition-all z-20 cursor-pointer shadow-lg active:scale-95"
+                aria-label="Previous image"
+              >
+                <svg [icon]="icons.ChevronLeft" [size]="20"></svg>
+              </button>
+              <button
+                type="button"
+                (click)="step($event, 1)"
+                class="absolute right-3 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-black/70 hover:bg-black/95 backdrop-blur-md border border-white/20 text-white flex items-center justify-center transition-all z-20 cursor-pointer shadow-lg active:scale-95"
+                aria-label="Next image"
+              >
+                <svg [icon]="icons.ChevronRight" [size]="20"></svg>
+              </button>
+            }
+          </div>
+          @if (activeProject().caption) {
+            <p class="pt-3 text-center text-xs text-white/70 font-inter shrink-0">
+              {{ activeProject().caption }}
+            </p>
+          }
+        </div>
+      </div>
+    </ng-container>
+  </ng-container>
+</div>

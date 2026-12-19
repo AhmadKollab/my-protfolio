@@ -1,0 +1,99 @@
+<ng-container *bodyPortal>
+  <ng-container *presence="isOpen()">
+    <div class="fixed inset-0 z-[9999] pointer-events-auto flex items-center justify-center p-3 sm:p-6">
+      <div
+        [initial]="{ opacity: 0 }"
+        [motion]="{ opacity: 1 }"
+        [exit]="{ opacity: 0 }"
+        [transition]="{ duration: 0.2 }"
+        (click)="closed.emit()"
+        class="fixed inset-0 bg-black/75 backdrop-blur-sm"
+      ></div>
+      <section
+        #panel
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="ask-title"
+        (keydown.tab)="trap($event, panel)"
+        (keydown.shift.tab)="trap($event, panel)"
+        [initial]="{ opacity: 0, scale: 0.96, y: 24 }"
+        [motion]="{ opacity: 1, scale: 1, y: 0 }"
+        [exit]="{ opacity: 0, scale: 0.96, y: 24 }"
+        [transition]="{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }"
+        class="relative z-10 flex h-[min(560px,86dvh)] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-white/15 bg-[#0a0a0c] font-mono text-sm shadow-[0_25px_90px_rgba(0,0,0,0.9),0_0_40px_rgb(var(--theme-accent-rgb)/0.14)]"
+      >
+        <header class="flex h-12 shrink-0 items-center justify-between border-b border-white/10 pl-4 pr-2">
+          <h2 id="ask-title" class="flex items-center gap-2.5 !font-mono text-xs font-bold tracking-wider">
+            <span class="h-2 w-2 rounded-full bg-accent"></span>
+            ASK AHMAD
+          </h2>
+          <button
+            type="button"
+            (click)="closed.emit()"
+            aria-label="Close"
+            class="rounded-lg p-2.5 text-white/70 transition-colors hover:bg-white/10 hover:text-white"
+          >
+            <svg [icon]="icons.X" [size]="18"></svg>
+          </button>
+        </header>
+
+        <div #log class="flex-1 select-text space-y-5 overflow-y-auto p-4 sm:p-5 leading-relaxed">
+          <p class="text-white/60">
+            Ask me about my work. This is a small BM25 search over my own words: it runs in your browser and
+            nothing you type is sent anywhere.
+          </p>
+          @for (entry of entries(); track $index; let last = $last) {
+            <div>
+              <p class="break-words text-white"><span class="text-accent">&gt;</span> {{ entry.question }}</p>
+              <p class="mt-2 font-inter text-[15px] text-white/85" aria-hidden="true">
+                {{ entry.shown }}
+                @if (last && entry.shown !== entry.answer) {
+                  <span class="text-accent">▍</span>
+                }
+              </p>
+              <p class="sr-only">{{ entry.answer }}</p>
+              @if (entry.caption && entry.shown === entry.answer) {
+                <p class="mt-2 text-[11px] text-white/60">{{ entry.caption }}</p>
+              }
+            </div>
+          }
+        </div>
+        <p class="sr-only" aria-live="polite">{{ announcement() }}</p>
+
+        <div class="flex shrink-0 flex-wrap gap-2 px-4 pb-3 sm:px-5">
+          @for (chip of chips; track chip) {
+            <button
+              type="button"
+              (click)="run(chip)"
+              class="rounded-full border border-white/20 px-3 py-1.5 text-xs text-white/75 transition-colors hover:border-accent hover:text-white"
+            >
+              {{ chip }}
+            </button>
+          }
+        </div>
+        <form
+          (submit)="submit($event, field)"
+          class="flex shrink-0 items-center gap-3 border-t border-white/10 px-4 sm:px-5"
+        >
+          <span class="text-accent" aria-hidden="true">&gt;</span>
+          <input
+            #field
+            type="text"
+            maxlength="160"
+            autocomplete="off"
+            aria-label="Your question"
+            placeholder="type a question"
+            class="h-14 min-w-0 flex-1 bg-transparent text-base sm:text-sm text-white placeholder-white/50 outline-none"
+          />
+          <button
+            type="submit"
+            aria-label="Ask"
+            class="rounded-lg bg-accent p-2 text-black transition-colors hover:bg-accent-light"
+          >
+            <svg [icon]="icons.CornerDownLeft" [size]="16" [strokeWidth]="2.5"></svg>
+          </button>
+        </form>
+      </section>
+    </div>
+  </ng-container>
+</ng-container>

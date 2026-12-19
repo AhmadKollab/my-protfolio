@@ -1,0 +1,20 @@
+# Ahmad Kollab - Portfolio
+
+> AI Software Engineer in Gaza, Palestine (remote). Builds agentic AI and RAG systems that read the fine print, and the backends they run on.
+
+## Key sections
+- [Home](https://ahmad-kollab-portfolio.vercel.app/)
+- [Projects](https://ahmad-kollab-portfolio.vercel.app/#projects)
+- [Experience](https://ahmad-kollab-portfolio.vercel.app/#experience)
+- [Contact](https://ahmad-kollab-portfolio.vercel.app/#contact)
+- [CV](https://ahmad-kollab-portfolio.vercel.app/ahmad_kollab_cv.pdf)
+
+## Skills
+- **AI & LLMs**: RAG, agents, MCP, Claude, embeddings, evaluation
+- **Computer vision**: YOLO (Ultralytics), segmentation, fine-tuning, OpenCV, MediaPipe, PyTorch
+- **Backend**: Python, FastAPI, Flask, C#, ASP.NET Core, EF Core, PHP, Laravel
+- **Frontend**: Angular, TypeScript, Tailwind CSS
+- **Data & DevOps**: PostgreSQL, pgvector, SQL Server, MySQL, Docker, GitHub CI/CD, pytest
+
+## Status
+Open to AI engineering and full-stack roles, remote or freelance. Email: ahmed.w.kollab@gmail.com

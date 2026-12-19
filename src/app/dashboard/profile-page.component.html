@@ -1,0 +1,294 @@
+<div class="flex flex-col font-inter w-full h-full flex-1">
+  <div
+    class="relative flex-1 min-h-[calc(100dvh-170px)] lg:min-h-[calc(100vh-180px)] border-none bg-transparent overflow-visible flex flex-col justify-between p-0"
+  >
+    <ng-container *bodyPortal>
+      <div
+        [class]="
+          isMobile()
+            ? 'fixed inset-0 flex justify-center items-center z-[5] pointer-events-none'
+            : 'fixed inset-x-0 bottom-0 flex justify-center items-end z-[5] pointer-events-none'
+        "
+        [style]="isMobile() ? undefined : { bottom: 0 }"
+      >
+        <div
+          #figure
+          [initial]="{ opacity: 0, y: isMobile() ? 140 : '90%', scale: isMobile() ? 0.92 : 1 }"
+          [motion]="
+            isAvatarLoaded() && !isExiting()
+              ? { opacity: 1, scale: 1, y: 0 }
+              : { opacity: 0, scale: isMobile() ? 0.92 : 1, y: isMobile() ? 140 : '90%' }
+          "
+          [exit]="{
+            opacity: 0,
+            y: isMobile() ? 140 : '90%',
+            scale: isMobile() ? 0.94 : 1,
+            transition: { duration: 0.38, ease: [0.32, 0, 0.67, 0] },
+          }"
+          [transition]="
+            isExiting()
+              ? { duration: 0.38, delay: 0.08, ease: [0.32, 0, 0.67, 0] }
+              : { duration: 1.35, ease: [0.16, 1, 0.3, 1], delay: 0.95 }
+          "
+          [class]="
+            isMobile()
+              ? 'relative w-full max-w-none h-[56vh] sm:h-[70vh] pointer-events-none flex items-center justify-center select-none overflow-visible'
+              : 'relative w-full max-w-7xl xl:max-w-[1920px] h-[74vh] sm:h-[84vh] lg:h-[92vh] pointer-events-auto flex items-end justify-center select-none origin-bottom'
+          "
+          [style]="isMobile() ? undefined : { bottom: 0 }"
+        >
+          <div
+            [motion]="{ y: isMobile() ? 12 : 0, scale: isMobile() ? 1.02 : 1 }"
+            [transition]="{ duration: 0.4 }"
+            [class]="
+              isMobile()
+                ? 'relative w-full h-full flex items-center justify-center bg-transparent origin-center'
+                : 'relative w-full h-full flex items-end justify-center bg-transparent scale-100 origin-bottom'
+            "
+            [style]="
+              isMobile()
+                ? {
+                    maskImage: 'linear-gradient(to bottom, black 82%, rgba(0,0,0,0.6) 94%, transparent 100%)',
+                    WebkitMaskImage:
+                      'linear-gradient(to bottom, black 82%, rgba(0,0,0,0.6) 94%, transparent 100%)',
+                  }
+                : {
+                    bottom: 0,
+                    maskImage:
+                      'linear-gradient(to bottom, black 62%, rgba(0,0,0,0.3) 80%, rgba(0,0,0,0.3) 100%)',
+                    WebkitMaskImage:
+                      'linear-gradient(to bottom, black 62%, rgba(0,0,0,0.3) 80%, rgba(0,0,0,0.3) 100%)',
+                  }
+            "
+          >
+            <app-dither-veil
+              [src]="activeAvatarSrc()"
+              [triggerEntrance]="isAvatarLoaded() ? 1 : 0"
+              class="w-full h-full bg-transparent"
+              [style.height]="isMobile() ? '100%' : '90%'"
+              [options]="{
+                fit: 'contain',
+                align: isMobile() ? 'center' : 'bottom',
+                intro: false,
+                colorEntrance: true,
+                colorEntranceDuration: isMobile() ? 1800 : 2500,
+                pattern: 'atkinson',
+                pixelSize: 2,
+                levels: 5,
+                inkColor: '#000000',
+                paperColor: '#f4f1ea',
+                revealRadius: isMobile() ? 110 : 130,
+                softness: 0.7,
+                linger: isMobile() ? 3.5 : 4,
+                wander: isMobile() ? true : false,
+                clickBurst: false,
+                rimColor: '#000000',
+                rim: 0,
+                transparentBg: true,
+              }"
+            ></app-dither-veil>
+            @if (isMobile()) {
+              <div
+                class="absolute inset-x-0 bottom-0 h-20 pointer-events-none z-10"
+                [style]="{
+                  background:
+                    'linear-gradient(to top, rgba(10,10,10,0.92) 0%, rgba(10,10,10,0.45) 45%, transparent 100%)',
+                }"
+              ></div>
+            }
+          </div>
+        </div>
+      </div>
+    </ng-container>
+    <div
+      class="relative z-10 flex-1 flex flex-col min-h-[calc(100dvh-170px)] lg:min-h-[calc(100vh-180px)] justify-between p-0 pointer-events-none"
+    >
+      <div
+        class="flex flex-col lg:flex-row justify-between gap-3.5 sm:gap-6 lg:gap-8 items-start w-full px-0 pt-1 sm:pt-4 lg:pt-3"
+      >
+        <div
+          [initial]="isMobile() ? { opacity: 0, y: 35 } : { opacity: 0, x: -100 }"
+          [motion]="
+            isExiting()
+              ? isMobile()
+                ? { opacity: 0, y: 35 }
+                : { opacity: 0, x: -100 }
+              : { opacity: 1, x: 0, y: 0 }
+          "
+          [transition]="
+            isExiting()
+              ? { duration: 0.32, ease: [0.32, 0, 0.67, 0] }
+              : { duration: 1.05, ease: [0.16, 1, 0.3, 1], delay: 0.15 }
+          "
+          class="flex flex-col gap-2 sm:gap-3 lg:gap-3.5 w-full lg:max-w-md xl:max-w-lg text-left pointer-events-auto"
+        >
+          <h2
+            class="text-[clamp(1.95rem,7.5vw,3.1rem)] sm:text-5xl lg:text-[clamp(2.8rem,3.4vw,4.2rem)] xl:text-6xl font-extrabold font-satoshi text-white leading-[1.12] tracking-tight w-full"
+          >
+            AI Software Engineer Based in&nbsp;<span class="text-accent">Gaza.</span>
+          </h2>
+        </div>
+        <div
+          [initial]="isMobile() ? { opacity: 0, y: 35 } : { opacity: 0, x: 100 }"
+          [motion]="
+            isExiting()
+              ? isMobile()
+                ? { opacity: 0, y: 35 }
+                : { opacity: 0, x: 100 }
+              : { opacity: 1, x: 0, y: 0 }
+          "
+          [transition]="
+            isExiting()
+              ? { duration: 0.32, ease: [0.32, 0, 0.67, 0] }
+              : { duration: 1.05, ease: [0.16, 1, 0.3, 1], delay: 0.15 }
+          "
+          class="flex flex-col gap-3 sm:gap-6 lg:gap-6 w-full lg:w-auto lg:text-right lg:items-end pointer-events-auto"
+        >
+          <p
+            class="hidden lg:block text-xs sm:text-sm lg:text-base text-white/70 font-medium leading-relaxed w-full max-w-none lg:max-w-xs xl:max-w-sm font-inter"
+          >
+            I build agentic AI and RAG systems that read the fine print, and the backends they run on.
+          </p>
+          <div
+            class="hidden lg:flex flex-col gap-2.5 sm:gap-3 lg:self-end pointer-events-auto w-52 sm:w-auto"
+          >
+            <button
+              (click)="exploreProjects.emit()"
+              class="group relative flex items-center justify-between gap-3.5 h-[46px] px-6 w-full sm:w-auto rounded-xl border border-accent/40 hover:border-accent/80 bg-accent/[0.04] hover:bg-accent/[0.12] text-white font-bold font-satoshi text-xs sm:text-sm uppercase tracking-wider transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] cursor-pointer shadow-[0_0_18px_rgb(var(--theme-accent-rgb)/0.15)] hover:shadow-[0_0_25px_rgb(var(--theme-accent-rgb)/0.35)]"
+            >
+              <span class="group-hover:text-accent-light transition-colors truncate">Explore Projects</span>
+              <svg
+                [icon]="icons.Zap"
+                [size]="15"
+                class="text-accent group-hover:scale-110 transition-transform shrink-0"
+                [fill]="'currentColor'"
+              ></svg>
+            </button>
+            <button
+              (click)="openCv($event)"
+              class="group relative flex items-center justify-between gap-3.5 h-[46px] px-6 w-full sm:w-auto rounded-xl border border-white/15 hover:border-white/30 bg-white/[0.02] hover:bg-white/[0.08] text-white/80 hover:text-white font-bold font-satoshi text-xs sm:text-sm uppercase tracking-wider transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] cursor-pointer shadow-[0_4px_16px_rgba(0,0,0,0.4)]"
+            >
+              <span class="truncate">Explore CV</span>
+              <svg
+                [icon]="icons.FileText"
+                [size]="15"
+                class="text-white/60 group-hover:text-accent transition-colors shrink-0"
+              ></svg>
+            </button>
+            <button
+              (click)="askAhmad.emit()"
+              class="group relative flex items-center justify-between gap-3.5 h-[46px] px-6 w-full sm:w-auto rounded-xl border border-white/15 hover:border-white/30 bg-white/[0.02] hover:bg-white/[0.08] text-white/80 hover:text-white font-bold font-satoshi text-xs sm:text-sm uppercase tracking-wider transition-all duration-300 hover:scale-[1.02] active:scale-[0.98] cursor-pointer shadow-[0_4px_16px_rgba(0,0,0,0.4)]"
+            >
+              <span class="truncate">Ask Ahmad</span>
+              <svg
+                [icon]="icons.Terminal"
+                [size]="15"
+                class="text-white/60 group-hover:text-accent transition-colors shrink-0"
+              ></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+      <div
+        class="mt-auto w-full flex flex-col items-center gap-0 sm:gap-1 pb-3 sm:pb-2 mb-2 sm:mb-0 pointer-events-none"
+      >
+        <div
+          [initial]="{ opacity: 0, y: (isMobile() ? 0 : isDockVisible() ? -25 : 65) + 75 }"
+          [motion]="
+            isExiting()
+              ? { opacity: 0, y: (isMobile() ? 0 : isDockVisible() ? -25 : 65) + 45 }
+              : { y: isMobile() ? 0 : isDockVisible() ? -25 : 65, opacity: 1 }
+          "
+          [transition]="
+            isExiting()
+              ? { duration: 0.28, delay: 0.05, ease: [0.32, 0, 0.67, 0] }
+              : { duration: 1.1, ease: [0.16, 1, 0.3, 1], delay: 0.45 }
+          "
+          class="w-full pointer-events-auto select-none"
+        >
+          @if (isMobile()) {
+            <div class="w-full flex justify-center">
+              <app-kicker-scramble-text
+                target="Nice to meet you ! I'm"
+                [delayMs]="550"
+                [speed]="32"
+                class="font-amatic text-[33px] sm:text-3xl text-accent font-bold tracking-widest text-center"
+              ></app-kicker-scramble-text>
+            </div>
+          } @else {
+            <div
+              class="relative w-full h-11 lg:h-14 transition-opacity duration-200"
+              [style]="{ opacity: nameBounds() ? 1 : 0 }"
+            >
+              @if (nameBounds()) {
+                <app-kicker-scramble-text
+                  target="Nice to meet you !"
+                  [delayMs]="550"
+                  [speed]="32"
+                  [style]="{ left: `${nameBounds()!.left}px` }"
+                  class="absolute top-0 font-amatic text-4xl lg:text-5xl text-accent font-bold tracking-widest whitespace-nowrap"
+                ></app-kicker-scramble-text>
+                <app-kicker-scramble-text
+                  target="the name is"
+                  [delayMs]="750"
+                  [speed]="32"
+                  [style]="{ left: `${nameBounds()!.right}px`, transform: 'translateX(-100%)' }"
+                  class="absolute top-0 font-amatic text-4xl lg:text-5xl text-accent font-bold tracking-widest whitespace-nowrap"
+                ></app-kicker-scramble-text>
+              }
+            </div>
+          }
+        </div>
+        <div
+          [initial]="{ opacity: 0, y: (isMobile() ? 0 : isDockVisible() ? -25 : 65) + 80 }"
+          [motion]="
+            isExiting()
+              ? { opacity: 0, y: (isMobile() ? 0 : isDockVisible() ? -25 : 65) + 50 }
+              : { y: isMobile() ? 0 : isDockVisible() ? -25 : 65, opacity: 1 }
+          "
+          [transition]="
+            isExiting()
+              ? { duration: 0.28, delay: 0.05, ease: [0.32, 0, 0.67, 0] }
+              : { duration: 1.1, ease: [0.16, 1, 0.3, 1], delay: 0.45 }
+          "
+          class="w-full pointer-events-auto"
+        >
+          <div class="w-full h-[68px] sm:h-[84px] lg:h-[160px] flex items-center justify-center">
+            @for (mobile of [isMobile()]; track mobile) {
+              <app-tech-text
+                (layoutChange)="onNameLayout($event)"
+                class="w-full h-full"
+                [options]="{
+                  text: 'AHMAD KOLLAB',
+                  fontFamily: 'Satoshi, sans-serif',
+                  fontWeight: 700,
+                  fontSize: isMobile() ? 42 : 130,
+                  letterSpacing: -0.03,
+                  color: '#ffffff',
+                  accentColor: accent,
+                  reveal: 'letter',
+                  dashLength: 4,
+                  dashGap: 2,
+                  lineStyle: 'dashed',
+                  specks: isMobile() ? 12 : 15,
+                  intro: 'scramble',
+                  introDuration: isMobile() ? 2.2 : 2.7,
+                  clickKick: true,
+                  draggable: !isMobile(),
+                  selection: !isMobile(),
+                  labels: true,
+                  guides: false,
+                  sweep: true,
+                  speed: 1,
+                  endDot: true,
+                  dotColor: accent,
+                  dotSize: isMobile() ? 14 : 26,
+                }"
+              ></app-tech-text>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,168 @@
+<div
+  #root
+  tabindex="0"
+  aria-label="Socials showcase accordion"
+  [class]="`relative w-full h-[370px] sm:h-[390px] select-none outline-none overflow-hidden`"
+  [style]="{
+    borderRadius: '20px',
+    border: '1px solid rgba(255, 255, 255, 0.12)',
+    boxShadow: '0 12px 40px rgba(0, 0, 0, 0.65)',
+    isolation: 'isolate',
+  }"
+>
+  <div class="absolute inset-0 pointer-events-none overflow-hidden">
+    <div
+      class="absolute inset-0"
+      [style]="{
+        background:
+          'linear-gradient(135deg, rgba(14, 14, 20, 0.95) 0%, rgba(10, 10, 15, 0.92) 50%, rgba(6, 6, 9, 0.98) 100%)',
+      }"
+    ></div>
+    <div
+      class="absolute -top-12 -left-12 w-64 h-64 rounded-full pointer-events-none opacity-20 blur-3xl"
+      [style]="{ background: 'radial-gradient(circle, var(--theme-accent) 0%, transparent 70%)' }"
+    ></div>
+    <div
+      class="absolute -bottom-16 -right-16 w-64 h-64 rounded-full pointer-events-none opacity-10 blur-3xl"
+      [style]="{ background: 'radial-gradient(circle, var(--theme-accent) 0%, transparent 70%)' }"
+    ></div>
+  </div>
+  <div
+    [style]="{
+      position: 'absolute',
+      top: 0,
+      left: 0,
+      width: stageW() + 'px',
+      height: stageH() + 'px',
+      transform: `scale(${scale()})`,
+      transformOrigin: '0 0',
+      zIndex: 10,
+    }"
+  >
+    <div
+      [style]="{
+        position: 'absolute',
+        top: '16px',
+        left: '16px',
+        bottom: '16px',
+        width: '326px',
+        zIndex: 10,
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'flex-start',
+      }"
+    >
+      <div
+        [style]="{
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'flex-start',
+          gap: '9px',
+          width: '100%',
+        }"
+      >
+        @for (item of items; track $index; let i = $index) {
+          @let open = active() === i;
+          <div
+            [initial]="false"
+            [motion]="{ width: open ? column : closedW(item, i) }"
+            [transition]="reduce ? { duration: 0 } : spring"
+            role="button"
+            tabindex="0"
+            [attr.aria-expanded]="open"
+            (click)="handlePillClick(i, item)"
+            (keydown)="onKey($event, i, item)"
+            [whileHover]="reduce ? undefined : { scale: open ? 1.01 : 1.025, x: 2 }"
+            [whileTap]="reduce ? undefined : { scale: 0.98 }"
+            class="group relative cursor-pointer outline-none overflow-hidden"
+            [style]="{
+              boxSizing: 'border-box',
+              maxWidth: '326px',
+              padding: open ? '13px 18px' : '9px 15px',
+              borderRadius: '20px',
+              background: open ? 'rgba(12, 12, 18, 0.92)' : 'rgba(20, 20, 28, 0.78)',
+              border: open
+                ? '1px solid rgb(var(--theme-accent-rgb)/0.65)'
+                : '1px solid rgba(255, 255, 255, 0.16)',
+              backdropFilter: 'blur(16px)',
+              WebkitBackdropFilter: 'blur(16px)',
+              boxShadow: open
+                ? '0 8px 28px rgba(0, 0, 0, 0.65), 0 0 18px rgb(var(--theme-accent-rgb)/0.22)'
+                : '0 2px 10px rgba(0, 0, 0, 0.3)',
+              transition:
+                'background-color .25s ease, border-color .25s ease, box-shadow .25s ease, padding .25s ease',
+            }"
+          >
+            <div
+              [style]="{
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '8px',
+                width: '100%',
+              }"
+            >
+              <div [style]="{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }">
+                <svg
+                  [icon]="item.icon"
+                  [size]="open ? 16 : 15"
+                  [class]="
+                    open
+                      ? 'text-accent-light shrink-0'
+                      : 'text-white/80 shrink-0 group-hover:text-accent-light transition-colors'
+                  "
+                ></svg>
+                <span
+                  #title
+                  [class]="`${open ? 'text-sm' : 'text-xs'} font-bold font-satoshi text-white tracking-wide whitespace-nowrap`"
+                  >{{ item.title }}</span
+                >
+              </div>
+              @if (open && item.badge) {
+                <span class="text-[11px] font-mono font-bold text-accent-light/90 shrink-0 pl-2">{{
+                  item.badge
+                }}</span>
+              }
+            </div>
+            <ng-container *presence="open">
+              <div
+                [initial]="{ opacity: 0, height: 0 }"
+                [motion]="{
+                  opacity: 1,
+                  height: 'auto',
+                  transition: { height: heightSpring, opacity: { duration: 0.28, delay: 0.06 } },
+                }"
+                [exit]="{
+                  opacity: 0,
+                  height: 0,
+                  transition: { height: heightSpring, opacity: { duration: 0.2 } },
+                }"
+                [style]="{ overflowX: 'visible', overflowY: 'clip', width: '0', minWidth: '100%' }"
+              >
+                <div [style]="{ paddingTop: '10px' }">
+                  <div [style]="{ boxSizing: 'border-box', width: '288px', paddingLeft: '24px' }">
+                    <p
+                      class="text-[12px] sm:text-[13px] text-white/80 font-inter leading-relaxed m-0 break-words"
+                    >
+                      {{ item.claim }}
+                    </p>
+                    <div
+                      class="flex items-center gap-1.5 mt-3 pt-2 border-t border-white/10 text-accent-light font-satoshi font-semibold text-[11px] tracking-wide"
+                    >
+                      <span class="truncate">{{ item.handle }}</span>
+                      <span class="text-white/60">·</span>
+                      <span class="shrink-0 flex items-center gap-1 text-white/90"
+                        >Click again to open
+                        <svg [icon]="icons.ArrowUpRight" [size]="12" class="inline text-accent-light"></svg
+                      ></span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </ng-container>
+          </div>
+        }
+      </div>
+    </div>
+  </div>
+</div>

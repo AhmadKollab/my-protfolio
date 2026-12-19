@@ -1,0 +1,71 @@
+<div class="relative flex flex-col gap-4 rounded-xl border border-white/10 bg-black/50 p-4 sm:p-5">
+  <div
+    class="flex items-center gap-2 rounded bg-[#d8d4ca] px-3 py-2 text-[11px] font-mono font-bold text-black"
+  >
+    <span>CLIENT:</span>
+    <span class="sr-only">withheld</span>
+    @for (width of [72, 44, 96]; track width) {
+      <span class="h-3.5 bg-black" [style.width.px]="width" aria-hidden="true"></span>
+    }
+  </div>
+
+  <div class="group/stamp absolute right-3 top-9 sm:right-5 z-10">
+    <button
+      type="button"
+      aria-describedby="stamp-note"
+      (click)="$event.stopPropagation()"
+      class="-rotate-6 rounded border-[3px] border-[#ff4d4d] bg-[#12080a]/90 px-3 py-1.5 font-mono text-xs sm:text-sm font-bold tracking-[0.15em] text-[#ff4d4d] cursor-help"
+    >
+      CLASSIFIED · NDA
+    </button>
+    <p
+      id="stamp-note"
+      role="tooltip"
+      class="pointer-events-none absolute right-0 top-full mt-2 w-56 rounded-lg border border-white/15 bg-[#0d0e12] p-3 text-xs leading-relaxed text-white/80 opacity-0 transition-opacity group-hover/stamp:opacity-100 group-focus-within/stamp:opacity-100"
+    >
+      Client details withheld. Architecture and numbers shared with permission.
+    </p>
+  </div>
+
+  <svg
+    viewBox="0 0 360 446"
+    class="w-full max-w-[380px] mx-auto mt-5"
+    role="img"
+    aria-label="Pipeline: Drive, then OCR and classification, then embedding, then pgvector HNSW and IDF keyword search side by side, merged by Reciprocal Rank Fusion, served through MCP to Claude."
+  >
+    @for (path of routes; track path) {
+      <path [attr.d]="path" fill="none" stroke="rgba(255,255,255,0.22)" stroke-width="1.5" />
+    }
+    @if (!isStill) {
+      @for (path of routes; track path) {
+        @for (start of starts; track start) {
+          <circle r="4" fill="var(--theme-accent)">
+            <animateMotion dur="7s" repeatCount="indefinite" [attr.begin]="start + 's'" [attr.path]="path" />
+          </circle>
+        }
+      }
+    }
+    @for (node of nodes; track node.label) {
+      <rect
+        [attr.x]="node.x - node.width / 2"
+        [attr.y]="node.y - 17"
+        [attr.width]="node.width"
+        height="34"
+        rx="8"
+        [attr.fill]="node.isLast ? 'var(--theme-accent)' : '#14151b'"
+        [attr.stroke]="node.isLast ? 'none' : 'rgba(255,255,255,0.25)'"
+      />
+      <text
+        [attr.x]="node.x"
+        [attr.y]="node.y + 4.5"
+        text-anchor="middle"
+        font-family="var(--font-mono)"
+        font-size="13"
+        font-weight="700"
+        [attr.fill]="node.isLast ? '#000' : '#e5e5e5'"
+      >
+        {{ node.label }}
+      </text>
+    }
+  </svg>
+</div>

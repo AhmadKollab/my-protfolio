@@ -42,3 +42,13 @@ __screenshots__/
 # System files
 .DS_Store
 Thumbs.db
+
+# Read-only reference copy of the original React portfolio
+/_reference/
+
+# Private notes, never commit
+/PORTFOLIO_CONTENT_EXPORT.md
+
+# Local secrets
+.env*
+!.env.example
