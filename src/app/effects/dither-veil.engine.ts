@@ -1,5 +1,6 @@
 import { Renderer, Program, Mesh, Triangle, Texture, RenderTarget } from 'ogl';
 import { createContext, watchContext, type ContextHooks } from '@/shared/webgl';
+import { watchVisibility } from '@/shared/visibility';
 
 const ORDERED: Record<string, number> = { bayer: 0, noise: 1, lines: 2 };
 
@@ -956,11 +957,10 @@ export class DitherVeilEngine {
       wake();
     });
     resizeObserver.observe(container);
-    const intersectionObserver = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
+    const unwatchVisibility = watchVisibility(container, (isVisible) => {
+      visible = isVisible;
       wake();
     });
-    intersectionObserver.observe(container);
 
     layout();
     wake();
@@ -971,7 +971,7 @@ export class DitherVeilEngine {
       this.setSrcFn = null;
       unwatch();
       resizeObserver.disconnect();
-      intersectionObserver.disconnect();
+      unwatchVisibility();
       container.removeEventListener('pointermove', onMove);
       container.removeEventListener('pointerenter', onMove);
       container.removeEventListener('pointerdown', onDown);

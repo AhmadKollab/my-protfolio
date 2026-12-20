@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createContext, watchContext, type ContextHooks } from '@/shared/webgl';
+import { watchVisibility } from '@/shared/visibility';
 
 const globalImageCache = new Map<string, Promise<HTMLImageElement | null>>();
 
@@ -1577,11 +1578,10 @@ export class LanyardEngine {
     });
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(container);
-    const intersectionObserver = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
+    const unwatchVisibility = watchVisibility(container, (isVisible) => {
+      visible = isVisible;
       if (visible) start();
     });
-    intersectionObserver.observe(container);
     const onVisibility = () => {
       if (!document.hidden) start();
     };
@@ -1613,7 +1613,7 @@ export class LanyardEngine {
       this.applyFn = null;
       unwatch();
       resizeObserver.disconnect();
-      intersectionObserver.disconnect();
+      unwatchVisibility();
       document.removeEventListener('visibilitychange', onVisibility);
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);

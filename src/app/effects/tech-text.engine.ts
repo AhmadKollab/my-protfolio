@@ -1,4 +1,5 @@
 import { ACCENT } from '@/shared/theme';
+import { watchVisibility } from '@/shared/visibility';
 const LABEL_FONT = '10px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
 const FALLOFF_STEPS = 8;
 const SPRING = 320;
@@ -1109,11 +1110,10 @@ export class TechTextEngine {
 
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(container);
-    const intersectionObserver = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
+    const unwatchVisibility = watchVisibility(container, (isVisible) => {
+      visible = isVisible;
       wake();
     });
-    intersectionObserver.observe(container);
     const themeObserver = new MutationObserver(wake);
     for (const node of [document.documentElement, document.body]) {
       if (node) themeObserver.observe(node, { attributes: true, attributeFilter: ['class', 'style', 'data-theme'] });
@@ -1129,7 +1129,7 @@ export class TechTextEngine {
       cancelAnimationFrame(raf);
       this.wakeFn = () => {};
       resizeObserver.disconnect();
-      intersectionObserver.disconnect();
+      unwatchVisibility();
       themeObserver.disconnect();
       schemeQuery?.removeEventListener?.('change', wake);
       container.style.cursor = '';
