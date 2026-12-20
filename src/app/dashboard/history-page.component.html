@@ -6,36 +6,37 @@
       <div
         [class]="`hidden lg:block fixed inset-0 w-screen h-screen z-[5] overflow-hidden transition-opacity duration-300 ${isActive() || isExiting() ? 'opacity-100 visible pointer-events-auto' : 'opacity-0 invisible pointer-events-none !hidden'}`"
       >
-        <app-lanyard
-          class="w-full h-full"
-          [options]="{
-            frontImage: frontTexture() || undefined,
-            backImage: backTexture() || undefined,
-            strapImage: strapTexture() || undefined,
-            cardColor: '#0d0e10',
-            strapColor: '#0a0a0c',
-            strapWidth: 0.55,
-            metal: 'silver',
-            finish: 'matte',
-            orientation: 'landscape',
-            cornerRadius: 0.1,
-            size: 0.55,
-            anchor: 0.74,
-            strapLength: 0.35,
-            gravity: 0.52,
-            damping: 0.42,
-            elasticity: 0.68,
-            breeze: 0.7,
-            interactive: isActive() && !isExiting(),
-            intro: isActive(),
-            introDirection: 'top',
-            triggerDrop: dropCount(),
-            githubUrl: githubUrl,
-            repoUrls: repoUrls,
-            isExiting: isExiting(),
-            onExitComplete: exitDone,
-          }"
-        ></app-lanyard>
+        @if (badge(); as textures) {
+          <app-lanyard
+            class="w-full h-full"
+            [options]="{
+              frontImage: textures.front,
+              backImage: textures.back,
+              strapImage: textures.strap,
+              cardColor: '#0d0e10',
+              strapColor: '#0a0a0c',
+              strapWidth: 0.55,
+              metal: 'silver',
+              finish: 'matte',
+              orientation: 'landscape',
+              cornerRadius: 0.1,
+              size: 0.55,
+              anchor: 0.74,
+              strapLength: 0.35,
+              gravity: 0.52,
+              damping: 0.42,
+              elasticity: 0.68,
+              breeze: 0.7,
+              interactive: isActive() && !isExiting(),
+              intro: isActive(),
+              introDirection: 'top',
+              githubUrl: githubUrl,
+              repoUrls: repoUrls,
+              isExiting: isExiting(),
+              onExitComplete: exitDone,
+            }"
+          ></app-lanyard>
+        }
       </div>
     </ng-container>
   }
@@ -47,37 +48,38 @@
         <div
           [class]="`w-full ${mobileLanyard.containerHeight} relative rounded-2xl overflow-hidden border border-white/10 bg-[#0d0e10]/80 shadow-[0_8px_32px_rgba(0,0,0,0.6)] shrink-0 mb-3 pointer-events-auto ${isActive() || isExiting() ? 'block' : 'hidden'}`"
         >
-          <app-lanyard
-            class="w-full h-full"
-            [options]="{
-              isMobile: true,
-              frontImage: frontTexture() || undefined,
-              backImage: backTexture() || undefined,
-              strapImage: strapTexture() || undefined,
-              cardColor: '#0d0e10',
-              strapColor: '#0a0a0c',
-              strapWidth: 0.55,
-              metal: 'silver',
-              finish: 'metallic',
-              orientation: 'landscape',
-              cornerRadius: 0.1,
-              size: mobileLanyard.size,
-              anchor: mobileLanyard.anchor,
-              strapLength: mobileLanyard.strapLength,
-              gravity: 0.52,
-              damping: 0.42,
-              elasticity: 0.68,
-              breeze: 0.5,
-              interactive: isActive() && !isExiting(),
-              intro: isActive(),
-              introDirection: 'top',
-              triggerDrop: dropCount(),
-              githubUrl: githubUrl,
-              repoUrls: repoUrls,
-              isExiting: isExiting(),
-              onExitComplete: exitDone,
-            }"
-          ></app-lanyard>
+          @if (badge(); as textures) {
+            <app-lanyard
+              class="w-full h-full"
+              [options]="{
+                isMobile: true,
+                frontImage: textures.front,
+                backImage: textures.back,
+                strapImage: textures.strap,
+                cardColor: '#0d0e10',
+                strapColor: '#0a0a0c',
+                strapWidth: 0.55,
+                metal: 'silver',
+                finish: 'metallic',
+                orientation: 'landscape',
+                cornerRadius: 0.1,
+                size: mobileLanyard.size,
+                anchor: mobileLanyard.anchor,
+                strapLength: mobileLanyard.strapLength,
+                gravity: 0.52,
+                damping: 0.42,
+                elasticity: 0.68,
+                breeze: 0.5,
+                interactive: isActive() && !isExiting(),
+                intro: isActive(),
+                introDirection: 'top',
+                githubUrl: githubUrl,
+                repoUrls: repoUrls,
+                isExiting: isExiting(),
+                onExitComplete: exitDone,
+              }"
+            ></app-lanyard>
+          }
         </div>
       }
       @for (item of timeline; track $index; let index = $index) {

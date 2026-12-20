@@ -1,4 +1,6 @@
 import { Renderer, Program, Mesh, Triangle, Texture, RenderTarget } from 'ogl';
+import { HARDWARE_ONLY, watchContext, type ContextHooks } from '@/shared/webgl';
+
 const ORDERED: Record<string, number> = { bayer: 0, noise: 1, lines: 2 };
 
 const KERNELS: Record<string, number[][]> = {
@@ -452,10 +454,15 @@ export class DitherVeilEngine {
     private readonly container: HTMLElement,
     private src: string,
     settings: Partial<DitherVeilSettings>,
-    private readonly onLoad?: () => void,
+    private readonly hooks: ContextHooks & { onFirstFrame(): void },
   ) {
     this.settings = { ...DITHER_VEIL_DEFAULTS, ...settings };
     this.cleanup = this.mount();
+  }
+
+  /** False when the browser has no WebGL to offer. */
+  get isSupported(): boolean {
+    return !!this.cleanup;
   }
 
   update(settings: Partial<DitherVeilSettings>): void {
@@ -484,9 +491,13 @@ export class DitherVeilEngine {
     const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
     const isMobileDevice = typeof window !== 'undefined' && window.innerWidth < 768;
     const targetDpr = isMobileDevice ? 1.2 : Math.min(window.devicePixelRatio || 1, 2);
-    const renderer = new Renderer({ dpr: targetDpr, alpha: true, antialias: false });
+    const canvas = document.createElement('canvas');
+    // OGL cannot refuse software rendering, so the context is created here and OGL picks it up.
+    if (!canvas.getContext('webgl2', { alpha: true, antialias: false, premultipliedAlpha: false, ...HARDWARE_ONLY })) {
+      return undefined;
+    }
+    const renderer = new Renderer({ canvas, dpr: targetDpr, alpha: true, antialias: false });
     const gl = renderer.gl;
-    const canvas = gl.canvas;
     canvas.style.display = 'block';
     canvas.style.width = '100%';
     canvas.style.height = '100%';
@@ -576,6 +587,8 @@ export class DitherVeilEngine {
 
     let image: HTMLImageElement | null = null;
     let introStart = 0;
+    let hasDrawn = false;
+    let isLost = false;
     let diffusedKey = '';
     let diffusionBlocked = false;
     let width = 1;
@@ -830,6 +843,10 @@ export class DitherVeilEngine {
       }
       viewUniforms.uEntranceColor.value = entranceColor;
       renderer.render({ scene: viewMesh });
+      if (image && !hasDrawn) {
+        hasDrawn = true;
+        this.hooks.onFirstFrame();
+      }
 
       const isFusing = s.colorEntrance && image && (now - introStart) < (s.colorEntranceDuration || 1600);
       const busy =
@@ -838,7 +855,7 @@ export class DitherVeilEngine {
     };
 
     const wake = () => {
-      if (raf || !visible) return;
+      if (raf || !visible || isLost) return;
       last = performance.now();
       raf = requestAnimationFrame(frame);
     };
@@ -866,7 +883,8 @@ export class DitherVeilEngine {
         const cell = Math.max(1, Math.round(s.pixelSize * renderer.dpr));
         updateDiffusion(cell, s);
       }
-      this.onLoad?.();
+      // The colour entrance starts with the first picture.
+      if (!hasDrawn) introStart = performance.now();
       wake();
     };
 
@@ -923,7 +941,17 @@ export class DitherVeilEngine {
     container.addEventListener('pointerleave', onLeave, { passive: true });
     container.addEventListener('pointercancel', onLeave, { passive: true });
 
+    const unwatch = watchContext(canvas, {
+      onLost: () => {
+        isLost = true;
+        cancelAnimationFrame(raf);
+        canvas.style.display = 'none';
+        this.hooks.onLost();
+      },
+      onRestored: this.hooks.onRestored
+    });
     const resizeObserver = new ResizeObserver(() => {
+      if (isLost) return;
       layout();
       wake();
     });
@@ -941,6 +969,7 @@ export class DitherVeilEngine {
       cancelAnimationFrame(raf);
       this.wakeFn = () => { };
       this.setSrcFn = null;
+      unwatch();
       resizeObserver.disconnect();
       intersectionObserver.disconnect();
       container.removeEventListener('pointermove', onMove);

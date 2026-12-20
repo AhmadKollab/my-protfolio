@@ -1,3 +1,5 @@
+import { HARDWARE_ONLY } from '@/shared/webgl';
+
 export interface FolderItem {
   title?: string;
   description?: string;
@@ -218,6 +220,8 @@ export interface Settings {
 interface Engine {
   wake: () => void;
   invalidate: () => void;
+  /** Paints the glass again right now. */
+  redraw: () => void;
   consumeClick: () => boolean;
   interactive: (index: number) => boolean;
   select: (index: number) => void;
@@ -579,7 +583,12 @@ const link = (
 const PLACED = ['uModel', 'uSize', 'uDepth', 'uOrigin', 'uView', 'uBleed'];
 
 export const createGlass = (canvas: HTMLCanvasElement): Renderer | null => {
-  const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true });
+  const gl = canvas.getContext('webgl2', {
+    alpha: true,
+    premultipliedAlpha: true,
+    antialias: true,
+    ...HARDWARE_ONLY
+  });
   if (!gl) return null;
   const paint = link(gl, VERTEX, PAINT, [...PLACED, 'uImage', 'uAlpha']);
   const blur = link(gl, SCREEN, BLUR, ['uImage', 'uStep', 'uSigma']);
@@ -1894,6 +1903,11 @@ export class FolderEngine {
     this.api = {
       wake,
       invalidate,
+      redraw: () => {
+        state.content.key = '';
+        if (state.ready) write();
+        wake();
+      },
       consumeClick: () => {
         if (!state.suppressClick) return false;
         state.suppressClick = false;

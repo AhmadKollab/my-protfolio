@@ -3,9 +3,16 @@
 // Adapted for light or dark backgrounds: strands form a twisted ribbon coloured by a
 // 6-stop palette (bands swap sides through the twist, glass fade at the bottom).
 
+import { HARDWARE_ONLY, watchContext } from '@/shared/webgl'
 
-
-const MAX_DPR = 2
+// Buffer size per CSS pixel, best first. The picture is a soft glow, so the browser stretches it.
+const SCALES = [0.5, 0.33]
+const FRAME_MS = 1000 / 30
+// How long each scale is tried, and the average time between screen refreshes that counts as slow.
+const PROBE_MS = 2000
+const SLOW_MS = 28
+// One hiccup (page load, garbage collection) must not decide the result alone.
+const MAX_SAMPLE_MS = 100
 const MAX_STRANDS = 40
 // Electric blue through violet and magenta to hot pink.
 const DEFAULT_COLORS = ["#2D00F7", "#6A00F4", "#A100F2", "#BC00DD", "#DB00B6", "#F20089"]
@@ -249,8 +256,16 @@ export class FibreArcEngine {
     private readonly values: Record<string, number | string>
     private readonly pointer = { x: 0.5, y: 0.5, tx: 0.5, ty: 0.5, on: 0, onTarget: 0 }
     private readonly cleanup: (() => void) | undefined
+    private paused = false
+    private resume: (() => void) | undefined
+    private pause: (() => void) | undefined
 
-    constructor(private readonly canvas: HTMLCanvasElement, settings: FibreArcSettings) {
+    /** `onRestored` runs when a lost context is back; the engine must then be replaced. */
+    constructor(
+        private readonly container: HTMLElement,
+        settings: FibreArcSettings,
+        private readonly onRestored: () => void,
+    ) {
         this.values = resolveValues(settings)
         this.cleanup = this.mount()
     }
@@ -259,14 +274,26 @@ export class FibreArcEngine {
         this.cleanup?.()
     }
 
+    /** Freezes the current frame, for example while a window covers the page. */
+    setPaused(paused: boolean): void {
+        if (paused === this.paused) return
+        this.paused = paused
+        if (paused) this.pause?.()
+        else this.resume?.()
+    }
+
     private mount(): (() => void) | undefined {
-        const canvas = this.canvas
-        if (!canvas) return
-        const gl = canvas.getContext("webgl", { antialias: false, alpha: false, depth: false, preserveDrawingBuffer: true })
-        if (!gl) {
-            console.error("FibreArc: WebGL unavailable")
-            return
-        }
+        const canvas = document.createElement("canvas")
+        canvas.className = "absolute inset-0 w-full h-full block"
+        canvas.setAttribute("aria-hidden", "true")
+        const gl = canvas.getContext("webgl", {
+            antialias: false,
+            alpha: false,
+            depth: false,
+            preserveDrawingBuffer: false,
+            ...HARDWARE_ONLY,
+        })
+        if (!gl) return
 
         const vs = compile(gl, gl.VERTEX_SHADER, VERT_SRC)
         const fs = compile(gl, gl.FRAGMENT_SHADER, FRAG_SRC)
@@ -289,21 +316,90 @@ export class FibreArcEngine {
         gl.enableVertexAttribArray(posLoc)
         gl.vertexAttribPointer(posLoc, 2, gl.FLOAT, false, 0, 0)
 
-        const locs: Record<string, WebGLUniformLocation | null> = {}
-        const u = (name: string) => {
-            if (!(name in locs)) locs[name] = gl.getUniformLocation(prog, name)
-            return locs[name]
-        }
+        const u = (name: string) => gl.getUniformLocation(prog, name)
+        const uRes = u("uRes"), uTime = u("uTime"), uMouse = u("uMouse"), uHover = u("uHover")
+        const uCenter = u("uCenter"), uRadii = u("uRadii"), uWidth = u("uWidth")
+
+        // Uniforms that never change keep their value, so they are set once.
+        const v = this.values
+        gl.uniform3fv(u("uBg"), parseColor(v.background as string, [0.933, 0.933, 0.933]))
+        gl.uniform3fv(u("uHigh"), parseColor(v.highlight as string, [1, 1, 1]))
+        gl.uniform3fv(u("uInk"), parseColor(v.ink as string, [0, 0, 0]))
+        const pal = (v.colors as string).split("|")
+        const palette = new Float32Array(18)
+        for (let i = 0; i < 6; i++) palette.set(parseColor(pal[Math.min(i, pal.length - 1)], [1, 1, 1]), i * 3)
+        gl.uniform3fv(u("uPal"), palette)
+        gl.uniform1f(u("uGlow"), v.glow as number)
+        gl.uniform1f(u("uStrands"), v.density as number)
+        gl.uniform1f(u("uReach"), v.reach as number)
+        gl.uniform1f(u("uDir"), v.direction as number)
+        gl.uniform1f(u("uTilt"), v.tilt as number)
+        gl.uniform1f(u("uTwist"), v.twist as number)
+        gl.uniform1f(u("uThin"), v.thickness as number)
+        gl.uniform1f(u("uComb"), v.comb as number)
 
         let raf = 0
-        let last = performance.now()
+        let still = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        let level = 0
+        let probing = true
+        let probeTime = 0
+        let probeFrames = 0
+        let lastTick = 0
+        let lastDraw = 0
         let clock = 0
 
-        const render = (now: number) => {
-            const dt = Math.min(0.05, (now - last) / 1000)
-            last = now
-            const v = this.values
+        const draw = () => {
+            const ptr = this.pointer
+            gl.uniform1f(uTime, clock)
+            gl.uniform2f(uMouse, ptr.x, 1 - ptr.y)
+            gl.uniform1f(uHover, Math.min(1, ptr.on) * (v.hover as number))
+            gl.drawArrays(gl.TRIANGLES, 0, 3)
+        }
 
+        // Resizing clears the canvas, so every resize draws a frame.
+        const resize = () => {
+            const bw = Math.max(1, Math.round((canvas.clientWidth || 1200) * SCALES[level]))
+            const bh = Math.max(1, Math.round((canvas.clientHeight || 800) * SCALES[level]))
+            canvas.width = bw
+            canvas.height = bh
+            gl.viewport(0, 0, bw, bh)
+            const ar = bw / bh
+            gl.uniform2f(uRes, bw, bh)
+            gl.uniform2f(uCenter, ((v.centerX as number) - 0.5) * ar, 0.5 - (v.centerY as number))
+            // Portrait frames only: shrink the whole ring evenly so it keeps its shape and fits the width.
+            // Landscape frames keep full size and let the legs run off the sides.
+            const fit = ar >= 1 ? 1 : Math.min(1, (ar * 0.47) / ((v.radiusX as number) + (v.bwidth as number) / 2))
+            gl.uniform2f(uRadii, (v.radiusX as number) * fit, (v.radiusY as number) * fit)
+            gl.uniform1f(uWidth, (v.bwidth as number) * fit)
+            draw()
+        }
+
+        /** Lowers the quality if the page is slow, and stops the loop if that was not enough. */
+        const probe = (elapsed: number) => {
+            probeTime += Math.min(elapsed, MAX_SAMPLE_MS)
+            probeFrames++
+            if (probeTime < PROBE_MS) return
+            const slow = probeTime / probeFrames > SLOW_MS
+            probeTime = probeFrames = 0
+            if (!slow) {
+                probing = false
+            } else if (level < SCALES.length - 1) {
+                level++
+                resize()
+            } else {
+                still = true
+            }
+        }
+
+        const tick = (now: number) => {
+            if (probing && lastTick) probe(now - lastTick)
+            lastTick = now
+            if (still) return
+            raf = requestAnimationFrame(tick)
+            // Refreshes never land exactly on the interval, hence the small tolerance.
+            if (now - lastDraw < FRAME_MS - 2) return
+            const dt = Math.min(0.05, (now - lastDraw) / 1000)
+            lastDraw = now
             clock = (clock + dt * (v.speed as number)) % 3600
 
             const ptr = this.pointer
@@ -311,50 +407,14 @@ export class FibreArcEngine {
             ptr.on += (ptr.onTarget - ptr.on) * k
             ptr.x += ((ptr.onTarget > 0 ? ptr.tx : 0.5) - ptr.x) * k
             ptr.y += ((ptr.onTarget > 0 ? ptr.ty : 0.5) - ptr.y) * k
+            draw()
+        }
 
-            const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR)
-            const cw = canvas.clientWidth || 1200
-            const ch = canvas.clientHeight || 800
-            const bw = Math.max(1, Math.round(cw * dpr))
-            const bh = Math.max(1, Math.round(ch * dpr))
-            if (canvas.width !== bw || canvas.height !== bh) {
-                canvas.width = bw
-                canvas.height = bh
-            }
-            gl.viewport(0, 0, bw, bh)
-
-            const ar = bw / bh
-            gl.uniform2f(u("uRes"), bw, bh)
-            gl.uniform1f(u("uTime"), clock)
-            gl.uniform2f(u("uMouse"), ptr.x, 1 - ptr.y)
-            gl.uniform1f(u("uHover"), Math.min(1, ptr.on) * (v.hover as number))
-            const bg = parseColor(v.background as string, [0.933, 0.933, 0.933])
-            gl.uniform3f(u("uBg"), bg[0], bg[1], bg[2])
-            const hi = parseColor(v.highlight as string, [1, 1, 1])
-            gl.uniform3f(u("uHigh"), hi[0], hi[1], hi[2])
-            const ik = parseColor(v.ink as string, [0, 0, 0])
-            gl.uniform3f(u("uInk"), ik[0], ik[1], ik[2])
-            const pal = (v.colors as string).split("|")
-            const palArr = new Float32Array(18)
-            for (let i = 0; i < 6; i++) palArr.set(parseColor(pal[Math.min(i, pal.length - 1)], [1, 1, 1]), i * 3)
-            gl.uniform3fv(u("uPal"), palArr)
-            gl.uniform1f(u("uGlow"), v.glow as number)
-            gl.uniform2f(u("uCenter"), ((v.centerX as number) - 0.5) * ar, 0.5 - (v.centerY as number))
-            // Portrait frames only: shrink the whole ring evenly so it keeps its shape and fits the width.
-            // Landscape frames keep full size and let the legs run off the sides.
-            const fit = ar >= 1 ? 1 : Math.min(1, (ar * 0.47) / ((v.radiusX as number) + (v.bwidth as number) / 2))
-            gl.uniform2f(u("uRadii"), (v.radiusX as number) * fit, (v.radiusY as number) * fit)
-            gl.uniform1f(u("uStrands"), v.density as number)
-            gl.uniform1f(u("uReach"), v.reach as number)
-            gl.uniform1f(u("uDir"), v.direction as number)
-            gl.uniform1f(u("uWidth"), (v.bwidth as number) * fit)
-            gl.uniform1f(u("uTilt"), v.tilt as number)
-            gl.uniform1f(u("uTwist"), v.twist as number)
-            gl.uniform1f(u("uThin"), v.thickness as number)
-            gl.uniform1f(u("uComb"), v.comb as number)
-
-            gl.drawArrays(gl.TRIANGLES, 0, 3)
-            raf = requestAnimationFrame(render)
+        this.pause = () => cancelAnimationFrame(raf)
+        this.resume = () => {
+            cancelAnimationFrame(raf)
+            lastTick = 0
+            if (!still) raf = requestAnimationFrame(tick)
         }
 
         // Listen on window so the pointer still combs the fibres under the text/nav overlay.
@@ -374,13 +434,29 @@ export class FibreArcEngine {
 
         window.addEventListener("pointermove", track)
         document.addEventListener("pointerleave", onLeave)
-        raf = requestAnimationFrame(render)
+        const unwatch = watchContext(canvas, {
+            onLost: () => {
+                this.pause?.()
+                this.resume = undefined
+                canvas.style.visibility = "hidden"
+            },
+            onRestored: this.onRestored,
+        })
+        this.container.append(canvas)
+        const observer = new ResizeObserver(resize)
+        observer.observe(canvas)
+        resize()
+        this.resume()
 
         return () => {
             cancelAnimationFrame(raf)
+            this.pause = this.resume = undefined
+            observer.disconnect()
+            unwatch()
             window.removeEventListener("pointermove", track)
             document.removeEventListener("pointerleave", onLeave)
             gl.getExtension('WEBGL_lose_context')?.loseContext();
+            canvas.remove()
         }
     }
 }

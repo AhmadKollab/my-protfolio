@@ -14,6 +14,7 @@ import {
 import { CornerDownLeft, X } from 'lucide';
 import { IconDirective } from '@/shared/icon.directive';
 import { MotionDirective } from '@/shared/motion.directive';
+import { trackOverlay } from '@/shared/overlay';
 import { BodyPortalDirective } from '@/shared/portal.directive';
 import { PresenceDirective } from '@/shared/presence.directive';
 import { ask } from './ask';
@@ -55,6 +56,7 @@ export class AskTerminalComponent {
   private frame = 0;
 
   constructor() {
+    trackOverlay(this.isOpen);
     inject(DestroyRef).onDestroy(() => cancelAnimationFrame(this.frame));
     effect((onCleanup) => {
       if (!this.isOpen()) return;

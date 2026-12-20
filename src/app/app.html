@@ -62,7 +62,7 @@
             </div>
           }
 
-          <!-- Stays mounted once visited, so the 3D badge keeps its state. -->
+          <!-- Stays mounted once visited, so the badge is only drawn once. -->
           <div
             class="w-full"
             [class.hidden]="activeTab() !== 'experience'"

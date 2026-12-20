@@ -3,6 +3,7 @@ import {
   Component,
   DestroyRef,
   ElementRef,
+  Injector,
   afterNextRender,
   computed,
   effect,
@@ -17,15 +18,16 @@ import {
   FolderEngine,
   MAX_ITEMS,
   backPath,
-  createGlass,
   luma,
   measureFolder,
   mixRgb,
   parseColor,
   rgbString,
+  type FolderHost,
   type FolderItem,
   type FolderSettings,
 } from './folder.engine';
+import { folderGlass, type GlassClient } from './folder-glass';
 
 export interface FolderOptions {
   mode?: 'flap';
@@ -46,6 +48,8 @@ const BLACK = [0, 0, 0];
 const WHITE = [255, 255, 255];
 const PAPER = '#ffffff';
 const FROST = 0.25;
+/** Keeps the glass until the folder has finished closing. */
+const GLASS_RELEASE_MS = 600;
 
 /** A glass folder whose papers can be spread, dragged and zoomed. */
 @Component({
@@ -58,8 +62,9 @@ const FROST = 0.25;
     '[attr.data-variant]': "options().variant ?? 'solid'",
     '[attr.data-theme]': "options().theme ?? 'dark'",
     '[attr.data-open]': "isOpen() ? '' : null",
-    '[attr.data-gl]': "glass() && gpu() ? '' : null",
     '[style]': 'vars()',
+    '(pointerenter)': 'isHovered.set(true)',
+    '(pointerleave)': 'isHovered.set(false)',
   },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -71,17 +76,18 @@ export class FolderComponent {
   private readonly back = viewChild.required<ElementRef<HTMLElement>>('back');
   private readonly front = viewChild.required<ElementRef<HTMLElement>>('front');
   private readonly measure = viewChild.required<ElementRef<HTMLElement>>('measure');
-  private readonly glassCanvas = viewChild<ElementRef<HTMLCanvasElement>>('glassCanvas');
   private readonly entryElements = viewChildren<ElementRef<HTMLElement>>('entry');
 
+  private readonly injector = inject(Injector);
   private engine?: FolderEngine;
+  private glassCanvas: HTMLCanvasElement | null = null;
   private readonly ownOpen = signal(false);
   private readonly labelWidth = signal(0);
   protected readonly outside = signal<number[]>([]);
-  protected readonly gpu = signal(false);
+  protected readonly isHovered = signal(false);
 
   protected readonly isOpen = computed(() => this.options().open ?? this.ownOpen());
-  protected readonly glass = computed(() => this.options().variant === 'glass');
+  private readonly glass = computed(() => this.options().variant === 'glass');
   protected readonly entries = computed(() => this.items().slice(0, MAX_ITEMS));
   private readonly scale = computed(() => Math.max(0.3, this.options().size || 1));
   protected readonly geometry = computed(() =>
@@ -90,7 +96,7 @@ export class FolderComponent {
   protected readonly total = computed(() => this.geometry().tabH + this.geometry().h);
   protected readonly shape = computed(() => backPath(this.geometry()));
   protected readonly clipPath = computed(() => `path('${this.shape()}')`);
-  protected readonly view = computed(() => {
+  private readonly view = computed(() => {
     const { w } = this.geometry();
     const total = this.total();
     return { x: -0.25 * w, y: -0.1 * total, width: 1.5 * w, height: 1.3 * total };
@@ -183,47 +189,78 @@ export class FolderComponent {
     effect(() => {
       const settings = this.settings();
       this.entryElements();
+      this.placeGlass();
       this.engine?.update(settings);
     });
   }
 
   private mount(root: HTMLElement, destroyRef: DestroyRef): void {
     const { entryElements } = this;
-    const canvas = this.glassCanvas()?.nativeElement;
-    const engine = new FolderEngine(
-      {
-        root,
-        back: this.back().nativeElement,
-        front: this.front().nativeElement,
-        ground: this.ground().nativeElement,
-        cast: null,
-        shade: null,
-        glass: canvas ?? null,
-        get items() {
-          return untracked(entryElements).map((entry) => entry.nativeElement);
-        },
-        setOutside: (update) => this.outside.update(update),
-        setOpen: (open) => this.ownOpen.set(open),
+    const host: FolderHost = {
+      root,
+      back: this.back().nativeElement,
+      front: this.front().nativeElement,
+      ground: this.ground().nativeElement,
+      cast: null,
+      shade: null,
+      glass: null,
+      get items() {
+        return untracked(entryElements).map((entry) => entry.nativeElement);
       },
-      untracked(this.settings),
-    );
+      setOutside: (update) => this.outside.update(update),
+      setOpen: (open) => this.ownOpen.set(open),
+    };
+    const engine = new FolderEngine(host, untracked(this.settings));
     this.engine = engine;
     destroyRef.onDestroy(() => engine.dispose());
 
-    const renderer = canvas && createGlass(canvas);
-    if (!canvas || !renderer) return;
-    engine.renderer = renderer;
-    this.gpu.set(true);
-    const onLost = (event: Event) => {
-      event.preventDefault();
-      engine.renderer = null;
-      this.gpu.set(false);
+    if (untracked(this.glass)) this.shareGlass(host, engine, destroyRef);
+  }
+
+  /** Borrows the shared glass while the folder is hovered or open. */
+  private shareGlass(host: FolderHost, engine: FolderEngine, destroyRef: DestroyRef): void {
+    const client: GlassClient = {
+      attach: (canvas, renderer) => {
+        host.glass = this.glassCanvas = canvas;
+        engine.renderer = renderer;
+        untracked(() => this.placeGlass());
+        // The canvas still shows the previous folder until it is painted again.
+        engine.actions?.redraw();
+        this.front().nativeElement.after(canvas);
+        host.root.setAttribute('data-gl', '');
+      },
+      detach: () => {
+        this.glassCanvas?.remove();
+        host.glass = this.glassCanvas = engine.renderer = null;
+        host.root.removeAttribute('data-gl');
+      },
     };
-    canvas.addEventListener('webglcontextlost', onLost);
-    engine.actions?.invalidate();
+    folderGlass.join(client);
+    let timer = 0;
+    const borrow = effect(
+      (onCleanup) => {
+        if (!this.isHovered() && !this.isOpen()) return;
+        clearTimeout(timer);
+        folderGlass.request(client);
+        onCleanup(() => (timer = window.setTimeout(() => folderGlass.release(client), GLASS_RELEASE_MS)));
+      },
+      { injector: this.injector },
+    );
     destroyRef.onDestroy(() => {
-      canvas.removeEventListener('webglcontextlost', onLost);
-      renderer.dispose();
+      borrow.destroy();
+      clearTimeout(timer);
+      folderGlass.leave(client);
+    });
+  }
+
+  private placeGlass(): void {
+    const { x, y, width, height } = this.view();
+    if (!this.glassCanvas) return;
+    Object.assign(this.glassCanvas.style, {
+      left: `${x}px`,
+      top: `${y}px`,
+      width: `${width}px`,
+      height: `${height}px`,
     });
   }
 

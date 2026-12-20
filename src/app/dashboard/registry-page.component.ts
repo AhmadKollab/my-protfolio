@@ -30,6 +30,7 @@ import type { FolderItem } from '@/effects/folder.engine';
 import { IconDirective } from '@/shared/icon.directive';
 import { viewport } from '@/shared/media';
 import { MotionDirective } from '@/shared/motion.directive';
+import { trackOverlay } from '@/shared/overlay';
 import { BodyPortalDirective } from '@/shared/portal.directive';
 import { ACCENT } from '@/shared/theme';
 import { PresenceDirective, PresenceKeyDirective } from '@/shared/presence.directive';
@@ -113,6 +114,7 @@ export class RegistryPageComponent {
   });
 
   constructor() {
+    trackOverlay(this.showMockupModal);
     const destroyRef = inject(DestroyRef);
     const entered = setTimeout(() => (this.hasEntered = true), PROJECTS.length * 140 + 900);
     const onKey = (event: KeyboardEvent) => this.onKey(event);

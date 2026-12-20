@@ -5,3 +5,18 @@
   overflow: hidden;
   touch-action: pan-y;
 }
+
+/* Shown until the WebGL version is ready, and instead of it when there is no WebGL. */
+.dither-veil-still {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+  transition: filter 0.8s ease;
+}
+
+.dither-veil-still--gray {
+  filter: grayscale(1) contrast(1.15);
+}
