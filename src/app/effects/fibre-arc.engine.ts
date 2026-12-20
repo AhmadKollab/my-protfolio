@@ -3,7 +3,8 @@
 // Adapted for light or dark backgrounds: strands form a twisted ribbon coloured by a
 // 6-stop palette (bands swap sides through the twist, glass fade at the bottom).
 
-import { HARDWARE_ONLY, watchContext } from '@/shared/webgl'
+import { enableLite } from '@/shared/lite'
+import { createContext, watchContext } from '@/shared/webgl'
 
 // Buffer size per CSS pixel, best first. The picture is a soft glow, so the browser stretches it.
 const SCALES = [0.5, 0.33]
@@ -11,6 +12,8 @@ const FRAME_MS = 1000 / 30
 // How long each scale is tried, and the average time between screen refreshes that counts as slow.
 const PROBE_MS = 2000
 const SLOW_MS = 28
+// Slow enough to simplify the whole page. Browsers that save energy refresh every 33 ms, which is fine.
+const LITE_MS = 40
 // One hiccup (page load, garbage collection) must not decide the result alone.
 const MAX_SAMPLE_MS = 100
 const MAX_STRANDS = 40
@@ -286,12 +289,11 @@ export class FibreArcEngine {
         const canvas = document.createElement("canvas")
         canvas.className = "absolute inset-0 w-full h-full block"
         canvas.setAttribute("aria-hidden", "true")
-        const gl = canvas.getContext("webgl", {
+        const gl = createContext(canvas, "webgl", {
             antialias: false,
             alpha: false,
             depth: false,
             preserveDrawingBuffer: false,
-            ...HARDWARE_ONLY,
         })
         if (!gl) return
 
@@ -379,7 +381,8 @@ export class FibreArcEngine {
             probeTime += Math.min(elapsed, MAX_SAMPLE_MS)
             probeFrames++
             if (probeTime < PROBE_MS) return
-            const slow = probeTime / probeFrames > SLOW_MS
+            const average = probeTime / probeFrames
+            const slow = average > SLOW_MS
             probeTime = probeFrames = 0
             if (!slow) {
                 probing = false
@@ -388,6 +391,7 @@ export class FibreArcEngine {
                 resize()
             } else {
                 still = true
+                if (average > LITE_MS) enableLite()
             }
         }
 

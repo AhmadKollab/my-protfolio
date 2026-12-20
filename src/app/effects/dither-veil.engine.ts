@@ -1,5 +1,5 @@
 import { Renderer, Program, Mesh, Triangle, Texture, RenderTarget } from 'ogl';
-import { HARDWARE_ONLY, watchContext, type ContextHooks } from '@/shared/webgl';
+import { createContext, watchContext, type ContextHooks } from '@/shared/webgl';
 
 const ORDERED: Record<string, number> = { bayer: 0, noise: 1, lines: 2 };
 
@@ -493,7 +493,7 @@ export class DitherVeilEngine {
     const targetDpr = isMobileDevice ? 1.2 : Math.min(window.devicePixelRatio || 1, 2);
     const canvas = document.createElement('canvas');
     // OGL cannot refuse software rendering, so the context is created here and OGL picks it up.
-    if (!canvas.getContext('webgl2', { alpha: true, antialias: false, premultipliedAlpha: false, ...HARDWARE_ONLY })) {
+    if (!createContext(canvas, 'webgl2', { alpha: true, antialias: false, premultipliedAlpha: false })) {
       return undefined;
     }
     const renderer = new Renderer({ canvas, dpr: targetDpr, alpha: true, antialias: false });

@@ -1,5 +1,5 @@
 // @ts-nocheck
-import { HARDWARE_ONLY, watchContext } from '@/shared/webgl';
+import { createContext, watchContext } from '@/shared/webgl';
 
 export const THEMES = {
   dark: {
@@ -220,11 +220,10 @@ export class GooeyNavEngine {
     if (!stage || !canvas || !list || !overlay || !fallback) return;
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const gl = canvas.getContext('webgl2', {
+    const gl = createContext(canvas, 'webgl2', {
       alpha: true,
       premultipliedAlpha: true,
-      antialias: false,
-      ...HARDWARE_ONLY
+      antialias: false
     });
     let pipeline = null;
     /** Uses WebGL when there is a context, else the plain pill. Phones paint a lost canvas as a white box. */

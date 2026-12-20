@@ -166,6 +166,18 @@
   font-family: 'Alex Brush', cursive, sans-serif;
 }
 
+/* Lite mode (see shared/lite.ts): no blur behind surfaces; they get a more opaque colour instead. */
+:root.lite *,
+:root.lite *::before,
+:root.lite *::after {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+:root.lite .animate-pulse {
+  animation: none;
+}
+
 /* Colon of the clock in the header */
 @keyframes blink {
   50% { opacity: 0.15; }

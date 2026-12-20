@@ -350,3 +350,25 @@
   pointer-events: none;
   -webkit-user-drag: none;
 }
+
+/* Lite mode: painted versions of the blurred shadow and the frosted front. */
+:root.lite .folder-root[data-mode='flap'] .folder-ground {
+  background: radial-gradient(closest-side, var(--folder-ground), transparent);
+  filter: none;
+}
+
+:root.lite .folder-shade {
+  filter: none;
+}
+
+:root.lite .folder-root[data-variant='glass'] .folder-face-outer,
+:root.lite .folder-root[data-variant='glass'] .folder-face-inner {
+  background:
+    linear-gradient(
+      160deg,
+      rgba(255, 255, 255, 0.82) 0%,
+      rgba(255, 255, 255, 0.7) 46%,
+      rgba(255, 255, 255, 0.62) 100%
+    ),
+    rgba(var(--folder-rgb), 0.94);
+}

@@ -153,3 +153,6 @@
   }
 }
 
+:root.lite .gooey-nav--framed {
+  background: rgba(32, 29, 39, 0.96);
+}

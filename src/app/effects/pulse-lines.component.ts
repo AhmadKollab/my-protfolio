@@ -76,6 +76,9 @@ function paletteAt(colors: string[], position: number): string {
       animation: pulse-sweep 5s cubic-bezier(0.65, 0, 0.35, 1) infinite alternate-reverse;
       animation-delay: var(--delay);
     }
+    :host-context(.lite) .pulse {
+      animation: none;
+    }
     @keyframes pulse-sweep {
       0% {
         stroke-dashoffset: var(--dash-width);

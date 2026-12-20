@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { HARDWARE_ONLY, watchContext, type ContextHooks } from '@/shared/webgl';
+import { createContext, watchContext, type ContextHooks } from '@/shared/webgl';
 
 const globalImageCache = new Map<string, Promise<HTMLImageElement | null>>();
 
@@ -922,12 +922,11 @@ export class LanyardEngine {
 
     const canvas = document.createElement('canvas');
     // Created here because three.js retries a refused context with software rendering.
-    const context = canvas.getContext('webgl2', {
+    const context = createContext(canvas, 'webgl2', {
       antialias: true,
       alpha: true,
       depth: true,
       powerPreference: 'high-performance',
-      ...HARDWARE_ONLY,
     });
     if (!context) return undefined;
     const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: true, alpha: true });

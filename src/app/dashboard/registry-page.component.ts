@@ -28,6 +28,7 @@ import { FastTypingTextComponent } from '@/effects/fast-typing-text.component';
 import { FolderComponent } from '@/effects/folder.component';
 import type { FolderItem } from '@/effects/folder.engine';
 import { IconDirective } from '@/shared/icon.directive';
+import { isLite } from '@/shared/lite';
 import { viewport } from '@/shared/media';
 import { MotionDirective } from '@/shared/motion.directive';
 import { trackOverlay } from '@/shared/overlay';
@@ -94,6 +95,22 @@ export class RegistryPageComponent {
   protected readonly dots = Array.from({ length: 9 }, (_, i) => i);
   protected readonly isMobile = viewport(() => window.innerWidth < 768);
 
+  protected readonly isLite = isLite;
+  /** Lite mode jumps to the new size and only fades the content in. */
+  protected readonly expandTransition = computed(() =>
+    isLite()
+      ? { height: { duration: 0 }, opacity: { duration: 0.2 } }
+      : {
+          height: { duration: 0.7, ease: [0.16, 1, 0.3, 1] as [number, number, number, number] },
+          opacity: { duration: 0.35, ease: 'easeOut' as const },
+        },
+  );
+  protected readonly collapseExit = computed(() => ({
+    opacity: 0,
+    height: 0,
+    ...(isLite() && { transition: { duration: 0 } }),
+  }));
+
   protected readonly selectedId = signal<string | null>(null);
   protected readonly clickOrigin = signal<{ x: number; y: number } | null>(null);
   protected readonly activeImageIndex = signal(0);
@@ -138,9 +155,9 @@ export class RegistryPageComponent {
         count > 1
           ? setInterval(() => this.activeImageIndex.update((i) => (i + 1) % count), SLIDE_MS)
           : undefined;
-      const scrolls = mobile
-        ? []
-        : [70, 400, 720].map((delay) => setTimeout(() => this.scrollToCard(id), delay));
+      // The later calls follow the card while it grows; in lite mode it has its full size at once.
+      const delays = mobile ? [] : untracked(isLite) ? [70, 400] : [70, 400, 720];
+      const scrolls = delays.map((delay) => setTimeout(() => this.scrollToCard(id), delay));
       if (mobile) document.body.style.overflow = 'hidden';
       onCleanup(() => {
         clearInterval(slides);

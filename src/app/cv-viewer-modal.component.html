@@ -9,7 +9,7 @@
         [exit]="{ opacity: 0 }"
         [transition]="{ duration: 0.2 }"
         (click)="closed.emit()"
-        class="fixed inset-0 bg-black/70 backdrop-blur-sm pointer-events-auto cursor-pointer"
+        class="fixed inset-0 bg-black/70 lite:bg-black/90 backdrop-blur-sm pointer-events-auto cursor-pointer"
       ></div>
       <div
         [initial]="{ opacity: 0, scale: originDelta().scale, x: originDelta().x, y: originDelta().y }"

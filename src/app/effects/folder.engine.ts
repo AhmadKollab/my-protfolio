@@ -1,4 +1,4 @@
-import { HARDWARE_ONLY } from '@/shared/webgl';
+import { createContext } from '@/shared/webgl';
 
 export interface FolderItem {
   title?: string;
@@ -583,11 +583,10 @@ const link = (
 const PLACED = ['uModel', 'uSize', 'uDepth', 'uOrigin', 'uView', 'uBleed'];
 
 export const createGlass = (canvas: HTMLCanvasElement): Renderer | null => {
-  const gl = canvas.getContext('webgl2', {
+  const gl = createContext(canvas, 'webgl2', {
     alpha: true,
     premultipliedAlpha: true,
-    antialias: true,
-    ...HARDWARE_ONLY
+    antialias: true
   });
   if (!gl) return null;
   const paint = link(gl, VERTEX, PAINT, [...PLACED, 'uImage', 'uAlpha']);

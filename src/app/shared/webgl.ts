@@ -1,5 +1,23 @@
-/** Refuses software rendering, which would freeze the page. Effects show their still picture instead. */
-export const HARDWARE_ONLY = { failIfMajorPerformanceCaveat: true } as const;
+import { enableLite } from './lite';
+
+interface Contexts {
+  webgl: WebGLRenderingContext;
+  webgl2: WebGL2RenderingContext;
+}
+
+/**
+ * A WebGL context that runs on the graphics card, or null. Software rendering would freeze the page,
+ * so effects show their still picture instead, and the rest of the page switches to lite mode.
+ */
+export function createContext<K extends keyof Contexts>(
+  canvas: HTMLCanvasElement,
+  type: K,
+  attributes: WebGLContextAttributes,
+): Contexts[K] | null {
+  const context = canvas.getContext(type, { ...attributes, failIfMajorPerformanceCaveat: true });
+  if (!context) enableLite();
+  return context as Contexts[K] | null;
+}
 
 export interface ContextHooks {
   onLost(): void;
