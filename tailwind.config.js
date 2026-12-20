@@ -1,3 +1,5 @@
+import plugin from 'tailwindcss/plugin';
+
 /** @type {import('tailwindcss').Config} */
 export default {
   content: [
@@ -26,5 +28,6 @@ export default {
       },
     },
   },
-  plugins: [],
+  // `lite:` applies on machines without a usable graphics card, see src/app/shared/lite.ts
+  plugins: [plugin(({ addVariant }) => addVariant('lite', ':root.lite &'))],
 }

@@ -28,8 +28,12 @@ import { FastTypingTextComponent } from '@/effects/fast-typing-text.component';
 import { FolderComponent } from '@/effects/folder.component';
 import type { FolderItem } from '@/effects/folder.engine';
 import { IconDirective } from '@/shared/icon.directive';
+import { whenIdle } from '@/shared/idle';
+import { isLite } from '@/shared/lite';
+import { firstSentence } from '@/shared/first-sentence';
 import { viewport } from '@/shared/media';
 import { MotionDirective } from '@/shared/motion.directive';
+import { isCardOpen, trackOverlay } from '@/shared/overlay';
 import { BodyPortalDirective } from '@/shared/portal.directive';
 import { ACCENT } from '@/shared/theme';
 import { PresenceDirective, PresenceKeyDirective } from '@/shared/presence.directive';
@@ -40,6 +44,12 @@ import { ProjectMetricsComponent } from './project-metrics.component';
 const THIRD = 'calc((100% - 36px) / 3)';
 const DONE = new Set(['PRODUCTION', 'LIVE', 'COMPLETE']);
 const SLIDE_MS = 3200;
+/** After the cards have arrived. */
+const DECODE_DELAY = 2500;
+/** Time a card takes to close. */
+const CLOSE_MS = 800;
+/** Height of the dock and the gap below it. */
+const DOCK_SPACE = 90;
 
 function folderItems(project: Project): FolderItem[] {
   return [
@@ -70,6 +80,8 @@ function folderItems(project: Project): FolderItem[] {
 export class RegistryPageComponent {
   readonly isExiting = input(false);
 
+  /** Pictures that are downloaded and decoded before their card opens. */
+  private readonly decoded = new Map<string, HTMLImageElement>();
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   protected readonly accent = ACCENT;
@@ -89,9 +101,29 @@ export class RegistryPageComponent {
   protected readonly projectRows = Array.from({ length: Math.ceil(PROJECTS.length / 3) }, (_, i) =>
     PROJECTS.slice(i * 3, i * 3 + 3),
   );
+  /** One line per collapsed card. */
+  protected readonly summaries = new Map(
+    PROJECTS.map((project) => [project.id, firstSentence(project.primaryDescription)]),
+  );
   protected readonly folderItemsMap = new Map(PROJECTS.map((project) => [project.id, folderItems(project)]));
   protected readonly dots = Array.from({ length: 9 }, (_, i) => i);
   protected readonly isMobile = viewport(() => window.innerWidth < 768);
+
+  protected readonly isLite = isLite;
+  /** Lite mode jumps to the new size and only fades the content in. */
+  protected readonly expandTransition = computed(() =>
+    isLite()
+      ? { height: { duration: 0 }, opacity: { duration: 0.2 } }
+      : {
+          height: { duration: 0.7, ease: [0.16, 1, 0.3, 1] as [number, number, number, number] },
+          opacity: { duration: 0.35, ease: 'easeOut' as const },
+        },
+  );
+  protected readonly collapseExit = computed(() => ({
+    opacity: 0,
+    height: 0,
+    ...(isLite() && { transition: { duration: 0 } }),
+  }));
 
   protected readonly selectedId = signal<string | null>(null);
   protected readonly clickOrigin = signal<{ x: number; y: number } | null>(null);
@@ -113,11 +145,21 @@ export class RegistryPageComponent {
   });
 
   constructor() {
+    trackOverlay(this.showMockupModal);
+    let closing: ReturnType<typeof setTimeout>;
+    effect((onCleanup) => {
+      if (!this.selectedId()) return;
+      clearTimeout(closing);
+      isCardOpen.set(true);
+      onCleanup(() => (closing = setTimeout(() => isCardOpen.set(false), CLOSE_MS)));
+    });
     const destroyRef = inject(DestroyRef);
     const entered = setTimeout(() => (this.hasEntered = true), PROJECTS.length * 140 + 900);
     const onKey = (event: KeyboardEvent) => this.onKey(event);
     window.addEventListener('keydown', onKey);
+    const cancelDecode = whenIdle(() => void this.decodeAll(), DECODE_DELAY);
     destroyRef.onDestroy(() => {
+      cancelDecode();
       clearTimeout(entered);
       window.removeEventListener('keydown', onKey);
     });
@@ -136,9 +178,9 @@ export class RegistryPageComponent {
         count > 1
           ? setInterval(() => this.activeImageIndex.update((i) => (i + 1) % count), SLIDE_MS)
           : undefined;
-      const scrolls = mobile
-        ? []
-        : [70, 400, 720].map((delay) => setTimeout(() => this.scrollToCard(id), delay));
+      // The later calls follow the card while it grows; in lite mode it has its full size at once.
+      const delays = mobile ? [] : untracked(isLite) ? [70, 400] : [70, 400, 720];
+      const scrolls = delays.map((delay) => setTimeout(() => this.scrollToCard(id), delay));
       if (mobile) document.body.style.overflow = 'hidden';
       onCleanup(() => {
         clearInterval(slides);
@@ -146,6 +188,24 @@ export class RegistryPageComponent {
         document.body.style.overflow = '';
       });
     });
+  }
+
+  /** Decodes the first pictures of a card, so its screen is not black when it opens. */
+  protected async decode({ images, phoneImages = [] }: Project): Promise<void> {
+    const sources = [images[0], phoneImages[0]].filter(Boolean);
+    await Promise.all(
+      sources.map((source) => {
+        const image = this.decoded.get(source) ?? new Image();
+        if (!image.src) image.src = source;
+        this.decoded.set(source, image);
+        return image.decode().catch(() => undefined);
+      }),
+    );
+  }
+
+  /** One card after the other, to leave the connection and the processor free. */
+  private async decodeAll(): Promise<void> {
+    for (const project of PROJECTS) await this.decode(project);
   }
 
   protected isDone(project: Project): boolean {
@@ -206,14 +266,14 @@ export class RegistryPageComponent {
     }
   }
 
-  /** Centres the expanded card between the header and the bottom of the window. */
+  /** Centres the expanded card between the header and the dock. */
   private scrollToCard(id: string): void {
     const card = this.host.querySelector<HTMLElement>(`[data-project="${id}"]`);
     if (!card) return;
     const top = Math.max(document.querySelector('header')?.getBoundingClientRect().bottom ?? 100, 100);
     const rect = card.getBoundingClientRect();
     const height = Math.max(rect.height, card.scrollHeight);
-    const gap = Math.max(28, (window.innerHeight - top - height) / 2);
+    const gap = Math.max(28, (window.innerHeight - DOCK_SPACE - top - height) / 2);
     window.scrollTo({ top: Math.max(0, window.scrollY + rect.top - top - gap), behavior: 'smooth' });
   }
 }

@@ -32,9 +32,7 @@ import { TABS, type Tab } from './tabs';
 })
 export class SystemDockComponent {
   readonly activeTab = input.required<Tab>();
-  readonly isDockVisible = input.required<boolean>();
   readonly tabChange = output<Tab>();
-  readonly dockVisible = output<boolean>();
   readonly askAhmad = output<void>();
   readonly viewCv = output<DOMRect>();
 
@@ -44,7 +42,6 @@ export class SystemDockComponent {
   protected readonly accent = ACCENT;
   protected readonly icons = { FileText };
   protected readonly isMobile = viewport(() => window.innerWidth < 1024);
-  protected readonly isHovered = signal(false);
   protected readonly dockHeight = signal<number | null>(null);
   protected readonly activeIndex = computed(() => TABS.indexOf(this.activeTab()));
   protected readonly showCv = computed(() => this.isMobile() && this.activeTab() === 'profile');
@@ -70,21 +67,6 @@ export class SystemDockComponent {
 
   constructor() {
     const destroyRef = inject(DestroyRef);
-
-    // A short peek so visitors learn that the dock exists.
-    const timers = [
-      setTimeout(() => this.dockVisible.emit(true), 400),
-      setTimeout(() => this.dockVisible.emit(false), 2600),
-    ];
-    const onMove = (event: MouseEvent) => {
-      if (window.innerHeight - event.clientY < 75) this.dockVisible.emit(true);
-      else if (!this.isHovered()) this.dockVisible.emit(false);
-    };
-    window.addEventListener('mousemove', onMove, { passive: true });
-    destroyRef.onDestroy(() => {
-      timers.forEach(clearTimeout);
-      window.removeEventListener('mousemove', onMove);
-    });
 
     afterNextRender(() => {
       const element = this.dock().nativeElement;

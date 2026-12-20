@@ -8,31 +8,39 @@ import {
   input,
   output,
   signal,
+  untracked,
 } from '@angular/core';
 import { ChevronDown } from 'lucide';
 import { FEATURED_REPOS, GITHUB_URL } from '@/data/site';
 import { TIMELINE } from '@/data/timeline';
 import { LanyardComponent } from '@/effects/lanyard.component';
 import { IconDirective } from '@/shared/icon.directive';
+import { whenIdle } from '@/shared/idle';
 import { viewport } from '@/shared/media';
 import { MotionDirective } from '@/shared/motion.directive';
 import { BodyPortalDirective } from '@/shared/portal.directive';
 import { PresenceDirective } from '@/shared/presence.directive';
-import {
-  NO_STATS,
-  createBadge,
-  fetchGithubStats,
-  loadBadgeAssets,
-  type BadgeTextures,
-} from './badge-textures';
+import { prepareBadge, type BadgeTextures } from './badge-textures';
 
 /** The first entries open by themselves once the timeline has arrived. */
 const AUTO_OPEN = TIMELINE.slice(0, 2).map((item) => item.id);
+/** The 3D badge is set up after the timeline has arrived, so it cannot interrupt the animation. */
+const BADGE_DELAY = 1700;
 
 @Component({
   selector: 'app-history-page',
   imports: [BodyPortalDirective, IconDirective, LanyardComponent, MotionDirective, PresenceDirective],
   templateUrl: './history-page.component.html',
+  styles: `
+    .timeline-shade {
+      background: rgba(8, 7, 14, 0.55);
+    }
+    @media (min-width: 1024px) {
+      .timeline-shade {
+        background: linear-gradient(to right, rgba(8, 7, 14, 0.76) 70%, transparent);
+      }
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HistoryPageComponent {
@@ -52,26 +60,31 @@ export class HistoryPageComponent {
   };
   protected readonly isMobile = viewport(() => window.innerWidth < 1024);
   protected readonly expandedIds = signal<Record<string, boolean>>({});
-  protected readonly dropCount = signal(0);
   protected readonly exitDone = () => this.exitComplete.emit();
 
-  private readonly textures = signal<BadgeTextures>(createBadge(NO_STATS));
-  protected readonly frontTexture = computed(() => this.textures().front);
-  protected readonly backTexture = computed(() => this.textures().back);
-  protected readonly strapTexture = computed(() => this.textures().strap);
+  private readonly textures = signal<BadgeTextures | null>(null);
+  private readonly isSettled = signal(false);
+  /** The badge holds a WebGL context, so it only exists while this page is open. */
+  protected readonly badge = computed(() => (this.isSettled() ? this.textures() : null));
 
   constructor() {
-    let alive = true;
-    inject(DestroyRef).onDestroy(() => (alive = false));
-    void Promise.all([fetchGithubStats(), loadBadgeAssets()]).then(([stats]) => {
-      if (alive) this.textures.set(createBadge(stats));
-    });
+    inject(DestroyRef).onDestroy(prepareBadge((textures) => this.textures.set(textures)));
 
-    let wasActive: boolean | undefined;
+    let enteredAt = 0;
     effect(() => {
-      const active = this.isActive();
-      if (active && wasActive === false) this.dropCount.update((count) => count + 1);
-      wasActive = active;
+      if (!this.isActive()) return;
+      enteredAt = performance.now();
+      // Downloads three.js while the timeline arrives.
+      void import('@/effects/lanyard.engine');
+    });
+    effect((onCleanup) => {
+      const isActive = this.isActive();
+      if (!isActive && !this.isExiting()) this.isSettled.set(false);
+      // Waits for the textures too: late ones must not start the setup while the page is leaving.
+      else if (isActive && this.textures() && !untracked(this.isSettled)) {
+        const wait = Math.max(0, enteredAt + BADGE_DELAY - performance.now());
+        onCleanup(whenIdle(() => this.isSettled.set(true), wait));
+      }
     });
 
     effect((onCleanup) => {

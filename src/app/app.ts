@@ -18,6 +18,7 @@ import { HeaderComponent } from './layout/header.component';
 import { SiteFooterComponent } from './layout/site-footer.component';
 import { SystemDockComponent } from './layout/system-dock.component';
 import { tabFromHash, type Tab } from './layout/tabs';
+import { whenIdle } from './shared/idle';
 
 /** How long each page needs to animate out before the next one is mounted. */
 const EXIT_MS: Record<Tab, number> = { profile: 520, projects: 780, experience: 540, contact: 480 };
@@ -53,7 +54,6 @@ export class App {
   protected readonly pendingTab = signal<Tab | null>(null);
   protected readonly isLeaving = computed(() => this.pendingTab() !== null);
   protected readonly isProfile = computed(() => this.activeTab() === 'profile');
-  protected readonly isDockVisible = signal(false);
   protected readonly isCvOpen = signal(false);
   protected readonly isAskOpen = signal(false);
   protected readonly cvTriggerRect = signal<DOMRect | null>(null);
@@ -61,18 +61,17 @@ export class App {
   protected readonly tabInUrl = () => tabFromHash(location.hash);
 
   private exitTimer = 0;
-  private prewarmTimer = 0;
 
   constructor() {
+    const cancels = this.prefetchPages();
     inject(DestroyRef).onDestroy(() => {
       clearTimeout(this.exitTimer);
-      clearTimeout(this.prewarmTimer);
+      cancels.forEach((cancel) => cancel());
     });
     document.documentElement.style.overscrollBehaviorX = 'none';
     if (isReload() || !history.state?.tab) {
       history.replaceState({ tab: this.activeTab() }, '', urlFor(this.activeTab()));
     }
-    this.prefetchPages();
 
     effect((onCleanup) => {
       if (!this.isProfile() || window.innerWidth >= 1024) return;
@@ -109,14 +108,15 @@ export class App {
     window.scrollTo({ top: 0, behavior: 'instant' });
   }
 
-  /** Fetches the other pages early. Large screens also build the 3D badge in advance. */
-  private prefetchPages(): void {
-    void import('./dashboard/registry-page.component');
-    void import('./dashboard/contact-page.component');
-    void import('./dashboard/history-page.component');
-    if (window.innerWidth < 1024) return;
-    // After the intro animation, so the two do not compete.
-    this.prewarmTimer = window.setTimeout(() => this.hasVisitedExperience.set(true), 6000);
+  /** Fetches the other pages once the first one has arrived. Large screens also draw the badge in advance. */
+  private prefetchPages(): (() => void)[] {
+    const fetchPages = whenIdle(() => {
+      void import('./dashboard/registry-page.component');
+      void import('./dashboard/contact-page.component');
+      void import('./dashboard/history-page.component');
+    }, 1000);
+    if (window.innerWidth < 1024) return [fetchPages];
+    return [fetchPages, whenIdle(() => this.hasVisitedExperience.set(true), 6000)];
   }
 
   private lockTouchScroll(): () => void {

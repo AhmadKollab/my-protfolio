@@ -1,4 +1,6 @@
 // @ts-nocheck
+import { createContext, watchContext } from '@/shared/webgl';
+
 export const THEMES = {
   dark: {
     '--gn-frame': 'rgba(38, 35, 46, 0.66)',
@@ -218,10 +220,29 @@ export class GooeyNavEngine {
     if (!stage || !canvas || !list || !overlay || !fallback) return;
 
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const gl = canvas.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: false });
-    const pipeline = gl ? build(gl) : null;
-    fallback.style.display = pipeline ? 'none' : 'block';
-    canvas.style.display = pipeline ? 'block' : 'none';
+    const gl = createContext(canvas, 'webgl2', {
+      alpha: true,
+      premultipliedAlpha: true,
+      antialias: false
+    });
+    let pipeline = null;
+    /** Uses WebGL when there is a context, else the plain pill. Phones paint a lost canvas as a white box. */
+    const connect = hasContext => {
+      pipeline = gl && hasContext ? build(gl) : null;
+      fallback.style.display = pipeline ? 'none' : 'block';
+      canvas.style.display = pipeline ? 'block' : 'none';
+    };
+    connect(true);
+    const unwatch = watchContext(canvas, {
+      onLost: () => {
+        connect(false);
+        render();
+      },
+      onRestored: () => {
+        connect(true);
+        render();
+      }
+    });
 
     const view = { width: 0, height: 0 };
     let rects = [];
@@ -672,6 +693,7 @@ export class GooeyNavEngine {
       disposed = true;
       cancelAnimationFrame(raf);
       resizeObserver.disconnect();
+      unwatch();
       list.removeEventListener('pointerover', onOver);
       list.removeEventListener('pointerleave', onLeave);
       if (gl && pipeline) {

@@ -15,6 +15,7 @@ import { DitherVeilComponent } from '@/effects/dither-veil.component';
 import { KickerScrambleTextComponent } from '@/effects/kicker-scramble-text.component';
 import { TechTextComponent, type TextBounds } from '@/effects/tech-text.component';
 import { IconDirective } from '@/shared/icon.directive';
+import { whenIdle } from '@/shared/idle';
 import { viewport } from '@/shared/media';
 import { ACCENT } from '@/shared/theme';
 import { MotionDirective } from '@/shared/motion.directive';
@@ -41,7 +42,6 @@ const hasFinePointer = () => window.matchMedia('(hover: hover) and (pointer: fin
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProfilePageComponent {
-  readonly isDockVisible = input(false);
   readonly isExiting = input(false);
   readonly exploreProjects = output<void>();
   readonly askAhmad = output<void>();
@@ -89,10 +89,10 @@ export class ProfilePageComponent {
 
     if (this.isMobile()) return;
     // The other frames wait until the entrance animation is over.
-    const timer = setTimeout(() => {
+    const cancel = whenIdle(() => {
       for (const direction of AVATAR_DIRECTIONS) new Image().src = avatarFrame(direction);
     }, 2500);
-    destroyRef.onDestroy(() => clearTimeout(timer));
+    destroyRef.onDestroy(cancel);
   }
 
   private trackPointer(destroyRef: DestroyRef): void {

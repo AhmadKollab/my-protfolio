@@ -10,7 +10,7 @@ export interface CompanyExperience {
 }
 
 const DEFAULT_COMPANIES: CompanyExperience[] = [
-  { name: 'Rogue Venture', role: 'AI Software Engineer', period: 'Oct 2026 - Present', monogram: 'RV' },
+  { name: 'Rogue Venture', role: 'AI Software Engineer', period: 'Dec 2026 - Present', monogram: 'RV' },
   { name: 'DrivePal', role: 'Full-Stack Developer', period: '2024 - Aug 2026', monogram: 'DP' },
   { name: 'GDG on Campus', role: 'Organizer', period: 'Present', monogram: 'GDG' },
 ];

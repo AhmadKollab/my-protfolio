@@ -4,6 +4,7 @@ import { EMAIL as MY_EMAIL } from '@/data/site';
 import { SOCIAL_LINKS } from '@/data/social-links';
 import { IconDirective } from '@/shared/icon.directive';
 import { MotionDirective } from '@/shared/motion.directive';
+import { trackOverlay } from '@/shared/overlay';
 import { BodyPortalDirective } from '@/shared/portal.directive';
 import { PresenceDirective } from '@/shared/presence.directive';
 import { SocialsAccordionComponent } from './socials-accordion.component';
@@ -42,6 +43,7 @@ export class ContactPageComponent {
   protected hasEntered = false;
 
   constructor() {
+    trackOverlay(this.isModalOpen);
     const timer = setTimeout(() => (this.hasEntered = true), 1200);
     inject(DestroyRef).onDestroy(() => clearTimeout(timer));
   }

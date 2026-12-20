@@ -4,9 +4,7 @@
 >
   <app-system-dock
     [activeTab]="pendingTab() ?? activeTab()"
-    [isDockVisible]="isDockVisible()"
     (tabChange)="changeTab($event)"
-    (dockVisible)="isDockVisible.set($event)"
     (askAhmad)="isAskOpen.set(true)"
     (viewCv)="openCv($event)"
   />
@@ -51,7 +49,6 @@
                 }
                 @default {
                   <app-profile-page
-                    [isDockVisible]="isDockVisible()"
                     [isExiting]="isLeaving()"
                     (exploreProjects)="changeTab('projects')"
                     (askAhmad)="isAskOpen.set(true)"
@@ -62,7 +59,7 @@
             </div>
           }
 
-          <!-- Stays mounted once visited, so the 3D badge keeps its state. -->
+          <!-- Stays mounted once visited, so the badge is only drawn once. -->
           <div
             class="w-full"
             [class.hidden]="activeTab() !== 'experience'"

@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import { createContext, watchContext, type ContextHooks } from '@/shared/webgl';
+import { watchVisibility } from '@/shared/visibility';
+
 const globalImageCache = new Map<string, Promise<HTMLImageElement | null>>();
 
 export interface LanyardSettings {
@@ -333,7 +336,47 @@ const buildBandGeometry = (count: number) => {
   return geometry;
 };
 
-const buildEnvironment = (renderer: THREE.WebGLRenderer) => {
+/** The parts of PMREMGenerator that three.js keeps private. */
+interface PmremInternals {
+  _setSize?(size: number): void;
+  _allocateTargets?(): THREE.WebGLRenderTarget;
+  _blurMaterial: THREE.Material;
+  _ggxMaterial: THREE.Material;
+}
+
+/**
+ * Compiles the shaders of the reflections in the background. On its own three.js compiles them
+ * while drawing, which blocks the page for over a second on a first visit.
+ * Returns the materials that keep the compiled shaders alive.
+ */
+const warmUpEnvironment = async (renderer: THREE.WebGLRenderer, pmrem: THREE.PMREMGenerator) => {
+  const internals = pmrem as unknown as PmremInternals;
+  if (!internals._setSize || !internals._allocateTargets) return [];
+  internals._setSize(256);
+  const target = internals._allocateTargets();
+  const materials = [
+    new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }),
+    new THREE.MeshBasicMaterial({ side: THREE.BackSide }),
+  ];
+  const geometry = new THREE.PlaneGeometry(1, 1);
+  const scene = new THREE.Scene();
+  for (const material of [...materials, internals._blurMaterial, internals._ggxMaterial]) {
+    scene.add(new THREE.Mesh(geometry, material));
+  }
+  // The shaders depend on the output, so it has to match the real drawing.
+  const { toneMapping } = renderer;
+  renderer.toneMapping = THREE.NoToneMapping;
+  renderer.setRenderTarget(target);
+  const compiled = renderer.compileAsync(scene, new THREE.PerspectiveCamera());
+  renderer.setRenderTarget(null);
+  renderer.toneMapping = toneMapping;
+  await compiled;
+  target.dispose();
+  geometry.dispose();
+  return materials;
+};
+
+const buildEnvironment = (renderer: THREE.WebGLRenderer, pmrem: THREE.PMREMGenerator) => {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0.035, 0.035, 0.04);
   const geometry = new THREE.PlaneGeometry(1, 1);
@@ -359,9 +402,7 @@ const buildEnvironment = (renderer: THREE.WebGLRenderer) => {
   panel(1.4, [0, 6, -6], [12, 4]);
   panel(0.5, [0, -7, 1], [16, 6]);
   panel(0.9, [8, 0, -2], [4, 10]);
-  const pmrem = new THREE.PMREMGenerator(renderer);
   const target = pmrem.fromScene(scene, 0.035);
-  pmrem.dispose();
   geometry.dispose();
   materials.forEach(material => material.dispose());
   return target;
@@ -849,7 +890,11 @@ export class LanyardEngine {
   private flipFn: () => void = () => {};
   private readonly cleanup: (() => void) | undefined;
 
-  constructor(private readonly container: HTMLElement, settings: LanyardSettings) {
+  constructor(
+    private readonly container: HTMLElement,
+    settings: LanyardSettings,
+    private readonly hooks: ContextHooks,
+  ) {
     this.settings = { ...LANYARD_DEFAULTS, ...settings };
     this.cleanup = this.mount();
   }
@@ -857,6 +902,11 @@ export class LanyardEngine {
   update(settings: LanyardSettings): void {
     this.settings = { ...LANYARD_DEFAULTS, ...settings };
     this.applyFn?.();
+  }
+
+  /** False when the browser has no WebGL to offer. */
+  get isSupported(): boolean {
+    return !!this.cleanup;
   }
 
   flip(): void {
@@ -871,25 +921,28 @@ export class LanyardEngine {
     const container = this.container;
     if (!container) return undefined;
 
-    let renderer: THREE.WebGLRenderer;
-    try {
-      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
-    } catch {
-      return undefined;
-    }
+    const canvas = document.createElement('canvas');
+    // Created here because three.js retries a refused context with software rendering.
+    const context = createContext(canvas, 'webgl2', {
+      antialias: true,
+      alpha: true,
+      depth: true,
+      powerPreference: 'high-performance',
+    });
+    if (!context) return undefined;
+    const renderer = new THREE.WebGLRenderer({ canvas, context, antialias: true, alpha: true });
     renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.NeutralToneMapping;
     renderer.toneMappingExposure = 1;
-    const canvas = renderer.domElement;
     canvas.className = 'lanyard-canvas';
     canvas.setAttribute('aria-hidden', 'true');
     container.appendChild(canvas);
 
     const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     const scene = new THREE.Scene();
-    const environment = buildEnvironment(renderer);
-    scene.environment = environment.texture;
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    let environment: THREE.WebGLRenderTarget | undefined;
     const camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 200);
     const keyLight = new THREE.DirectionalLight(0xffffff, 1.6);
     keyLight.position.set(-2.5, 4, 6);
@@ -1513,13 +1566,22 @@ export class LanyardEngine {
       render();
     };
 
+    const unwatch = watchContext(canvas, {
+      onLost: () => {
+        ready = false;
+        cancelAnimationFrame(raf);
+        raf = 0;
+        canvas.style.display = 'none';
+        this.hooks.onLost();
+      },
+      onRestored: this.hooks.onRestored,
+    });
     const resizeObserver = new ResizeObserver(resize);
     resizeObserver.observe(container);
-    const intersectionObserver = new IntersectionObserver(([entry]) => {
-      visible = entry.isIntersecting;
+    const unwatchVisibility = watchVisibility(container, (isVisible) => {
+      visible = isVisible;
       if (visible) start();
     });
-    intersectionObserver.observe(container);
     const onVisibility = () => {
       if (!document.hidden) start();
     };
@@ -1527,7 +1589,18 @@ export class LanyardEngine {
 
     this.applyFn = apply;
     resize();
-    renderer.compileAsync(scene, camera).then(() => {
+    let isCompiling = true;
+    const compile = async () => {
+      const warm = await warmUpEnvironment(renderer, pmrem);
+      if (alive) {
+        environment = buildEnvironment(renderer, pmrem);
+        scene.environment = environment.texture;
+      }
+      warm.forEach((material) => material.dispose());
+      if (alive) await renderer.compileAsync(scene, camera);
+      isCompiling = false;
+    };
+    const compiled = compile().then(() => {
       if (!alive) return;
       ready = true;
       render();
@@ -1538,8 +1611,9 @@ export class LanyardEngine {
       alive = false;
       cancelAnimationFrame(raf);
       this.applyFn = null;
+      unwatch();
       resizeObserver.disconnect();
-      intersectionObserver.disconnect();
+      unwatchVisibility();
       document.removeEventListener('visibilitychange', onVisibility);
       canvas.removeEventListener('pointerdown', onPointerDown);
       canvas.removeEventListener('pointermove', onPointerMove);
@@ -1547,12 +1621,18 @@ export class LanyardEngine {
       canvas.removeEventListener('pointercancel', onPointerUp);
       canvas.removeEventListener('lostpointercapture', onPointerUp);
       canvas.removeEventListener('touchstart', onTouchStart);
-      [bodyMesh, frontMesh, backMesh, ring, clampMesh, eyelet, band].forEach(mesh => mesh.geometry?.dispose());
-      [frontMaterial, backMaterial, edgeMaterial, metalMaterial, bandMaterial].forEach(material => material.dispose());
-      [frontTexture, backTexture, strapTexture].forEach(texture => texture.dispose());
-      environment.dispose();
-      renderer.dispose();
-      renderer.forceContextLoss();
+      const release = () => {
+        [bodyMesh, frontMesh, backMesh, ring, clampMesh, eyelet, band].forEach(mesh => mesh.geometry?.dispose());
+        [frontMaterial, backMaterial, edgeMaterial, metalMaterial, bandMaterial].forEach(material => material.dispose());
+        [frontTexture, backTexture, strapTexture].forEach(texture => texture.dispose());
+        environment?.dispose();
+        pmrem.dispose();
+        renderer.dispose();
+        renderer.forceContextLoss();
+      };
+      // Losing the context while its shaders compile blocks the page until they are done.
+      if (isCompiling) void compiled.finally(release);
+      else release();
       if (canvas.parentNode) canvas.parentNode.removeChild(canvas);
     };
   }

@@ -1,13 +1,11 @@
 <div
   class="fixed bottom-0 left-0 right-0 z-[200] pointer-events-none flex justify-center items-end pb-3 sm:pb-6 px-3"
-  (mouseenter)="isHovered.set(true)"
-  (mouseleave)="isHovered.set(false); dockVisible.emit(false)"
 >
   <div class="relative flex items-center justify-center gap-2 pointer-events-none">
     <div
       #dock
       [initial]="{ y: 90, opacity: 0 }"
-      [motion]="{ y: isDockVisible() || isHovered() || isMobile() ? 0 : 70, opacity: 1 }"
+      [motion]="{ y: 0, opacity: 1 }"
       [transition]="{ type: 'spring', stiffness: 280, damping: 28 }"
       class="pointer-events-auto shrink-0"
     >
@@ -44,7 +42,7 @@
         <button
           (click)="openCv($event)"
           [style.height.px]="dockHeight()"
-          class="group flex items-center justify-center gap-1.5 h-[50px] px-3.5 rounded-full border border-white/[0.08] bg-[rgba(38,35,46,0.66)] backdrop-blur-[20px] backdrop-saturate-[1.6] shadow-[0_22px_44px_-20px_rgba(0,0,0,0.8),0_6px_16px_-8px_rgba(0,0,0,0.5)] active:scale-95 hover:border-accent/40 transition-all cursor-pointer text-white/90 hover:text-white"
+          class="group flex items-center justify-center gap-1.5 h-[50px] px-3.5 rounded-full border border-white/[0.08] bg-[rgba(38,35,46,0.66)] lite:bg-[rgba(32,29,39,0.96)] backdrop-blur-[20px] backdrop-saturate-[1.6] shadow-[0_22px_44px_-20px_rgba(0,0,0,0.8),0_6px_16px_-8px_rgba(0,0,0,0.5)] active:scale-95 hover:border-accent/40 transition-all cursor-pointer text-white/90 hover:text-white"
           title="Explore CV"
           aria-label="Explore CV"
         >
