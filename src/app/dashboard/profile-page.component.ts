@@ -42,7 +42,6 @@ const hasFinePointer = () => window.matchMedia('(hover: hover) and (pointer: fin
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ProfilePageComponent {
-  readonly isDockVisible = input(false);
   readonly isExiting = input(false);
   readonly exploreProjects = output<void>();
   readonly askAhmad = output<void>();

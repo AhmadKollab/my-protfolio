@@ -31,6 +31,16 @@ const BADGE_DELAY = 1700;
   selector: 'app-history-page',
   imports: [BodyPortalDirective, IconDirective, LanyardComponent, MotionDirective, PresenceDirective],
   templateUrl: './history-page.component.html',
+  styles: `
+    .timeline-shade {
+      background: rgba(8, 7, 14, 0.55);
+    }
+    @media (min-width: 1024px) {
+      .timeline-shade {
+        background: linear-gradient(to right, rgba(8, 7, 14, 0.76) 70%, transparent);
+      }
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class HistoryPageComponent {
@@ -62,7 +72,10 @@ export class HistoryPageComponent {
 
     let enteredAt = 0;
     effect(() => {
-      if (this.isActive()) enteredAt = performance.now();
+      if (!this.isActive()) return;
+      enteredAt = performance.now();
+      // Downloads three.js while the timeline arrives.
+      void import('@/effects/lanyard.engine');
     });
     effect((onCleanup) => {
       const isActive = this.isActive();

@@ -36,7 +36,7 @@
                   }
             "
             (click)="handleCardClick(project.id, $event)"
-            class="group relative flex flex-col items-center justify-between p-3.5 rounded-2xl bg-[#0e1017]/55 lite:bg-[#110d1a]/95 backdrop-blur-xl border border-white/10 hover:border-accent/40 active:scale-[0.95] transition-all duration-200 overflow-hidden text-center cursor-pointer shadow-[0_8px_24px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.06)] focus:outline-none min-h-[178px]"
+            class="group relative flex flex-col items-center justify-between p-3.5 rounded-2xl bg-[#0e1017]/85 lite:bg-[#110d1a]/95 border border-white/10 hover:border-accent/40 active:scale-[0.95] transition-all duration-200 overflow-hidden text-center cursor-pointer shadow-[0_8px_24px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.06)] focus:outline-none min-h-[178px]"
           >
             <div class="w-full flex items-center justify-between text-[10px] font-mono text-white/60 mb-1">
               <span class="tracking-wider">0{{ idx + 1 }}</span>
@@ -70,6 +70,9 @@
               >
                 {{ project.name }}
               </h3>
+              <p class="text-[11px] font-inter text-white/65 mt-0.5 truncate max-w-full">
+                {{ summaries.get(project.id) }}
+              </p>
               <span
                 class="text-[10px] font-mono text-white/60 uppercase tracking-wider mt-0.5 truncate max-w-full"
                 >{{ project.category || project.stack[0] }}</span
@@ -134,7 +137,7 @@
                 [class]="`w-full min-w-0 ${origin} ${isExpanded ? 'z-20 h-auto overflow-visible' : isSiblingExpanded ? 'pointer-events-none overflow-hidden' : 'h-auto overflow-visible'}`"
               >
                 <div
-                  [class]="`w-full flex flex-col gap-2.5 group relative rounded-2xl border transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] lite:transition-none ${isExpanded ? 'p-6 sm:p-8 pt-5 sm:pt-6 bg-[#0c0d14]/85 lite:bg-[#0c0d14]/[0.98] border-accent/50 shadow-[0_20px_70px_rgba(0,0,0,0.85),0_0_35px_rgb(var(--theme-accent-rgb)/0.18),inset_0_1px_0_rgba(255,255,255,0.1)] h-auto' : isSiblingExpanded ? '!p-0 !m-0 !border-0 opacity-0 overflow-hidden pointer-events-none' : 'p-4 sm:p-5 bg-[#0e1017]/45 hover:bg-[#121520]/60 lite:bg-[#110d1a]/95 lite:hover:bg-[#171324]/95 backdrop-blur-xl border-white/10 hover:border-accent/40 shadow-[0_10px_35px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)] cursor-pointer h-auto min-h-[148px]'}`"
+                  [class]="`w-full flex flex-col gap-2.5 group relative rounded-2xl border transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] lite:transition-none ${isExpanded ? 'p-6 sm:p-8 pt-5 sm:pt-6 bg-[#0c0d14]/85 lite:bg-[#0c0d14]/[0.98] border-accent/50 shadow-[0_20px_70px_rgba(0,0,0,0.85),0_0_35px_rgb(var(--theme-accent-rgb)/0.18),inset_0_1px_0_rgba(255,255,255,0.1)] h-auto' : isSiblingExpanded ? '!p-0 !m-0 !border-0 opacity-0 overflow-hidden pointer-events-none' : 'p-4 sm:p-5 bg-[#0e1017]/85 hover:bg-[#121520]/90 lite:bg-[#110d1a]/95 lite:hover:bg-[#171324]/95 border-white/10 hover:border-accent/40 shadow-[0_10px_35px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)] cursor-pointer h-auto min-h-[148px]'}`"
                   (pointerenter)="decode(project)"
                   (click)="expand(project.id, isExpanded)"
                 >
@@ -206,13 +209,18 @@
                           ></app-folder>
                         </div>
                         <div
-                          [class]="`flex flex-col items-center lg:items-start text-center lg:text-left lite:transition-none transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${isExpanded ? 'lg:ml-8' : ''}`"
+                          [class]="`min-w-0 max-w-full flex flex-col items-center lg:items-start text-center lg:text-left lite:transition-none transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] ${isExpanded ? 'lg:ml-8' : ''}`"
                         >
                           <h3
                             [class]="`font-bold font-satoshi tracking-tight transition-colors ${isExpanded ? 'text-2xl lg:text-3xl text-accent' : 'text-base lg:text-xl text-white group-hover:text-accent'}`"
                           >
                             {{ project.name }}
                           </h3>
+                          @if (!isExpanded) {
+                            <p class="text-xs font-inter text-white/65 mt-0.5 truncate max-w-full">
+                              {{ summaries.get(project.id) }}
+                            </p>
+                          }
                           <div class="flex flex-wrap gap-1.5 mt-1.5 justify-center lg:justify-start">
                             @for (tech of project.stack.slice(0, isExpanded ? 6 : 3); track $index) {
                               <span

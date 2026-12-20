@@ -54,7 +54,6 @@ export class App {
   protected readonly pendingTab = signal<Tab | null>(null);
   protected readonly isLeaving = computed(() => this.pendingTab() !== null);
   protected readonly isProfile = computed(() => this.activeTab() === 'profile');
-  protected readonly isDockVisible = signal(false);
   protected readonly isCvOpen = signal(false);
   protected readonly isAskOpen = signal(false);
   protected readonly cvTriggerRect = signal<DOMRect | null>(null);

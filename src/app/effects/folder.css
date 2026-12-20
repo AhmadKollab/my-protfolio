@@ -245,21 +245,18 @@
   background: linear-gradient(180deg, var(--folder-inside-top), var(--folder-inside-bottom));
 }
 
+/* Painted frosted glass: pale where the papers lie behind it, the folder's colour along the edges.
+   A real blur behind the fronts keeps the graphics card busy even while nothing moves. */
 .folder-root[data-variant='glass'] .folder-face-outer,
 .folder-root[data-variant='glass'] .folder-face-inner {
   background:
-    linear-gradient(
-      160deg,
-      rgba(255, 255, 255, 0.34) 0%,
-      rgba(255, 255, 255, 0.08) 46%,
-      rgba(255, 255, 255, 0.16) 100%
-    ),
-    rgba(var(--folder-rgb), 0.24);
+    linear-gradient(160deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.76) 100%),
+    var(--folder-base);
   box-shadow:
     inset 0 0 0 1px rgba(255, 255, 255, 0.34),
-    inset 0 1px 0 rgba(255, 255, 255, 0.6);
-  -webkit-backdrop-filter: blur(var(--folder-frost)) saturate(1.8);
-  backdrop-filter: blur(var(--folder-frost)) saturate(1.8);
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    inset 0 calc(-5px * var(--folder-scale)) calc(9px * var(--folder-scale)) calc(1px * var(--folder-scale))
+      rgba(var(--folder-rgb), 0.85);
 }
 
 .folder-root[data-gl] .folder-face {
@@ -351,7 +348,7 @@
   -webkit-user-drag: none;
 }
 
-/* Lite mode: painted versions of the blurred shadow and the frosted front. */
+/* Lite mode: a painted version of the blurred shadow. */
 :root.lite .folder-root[data-mode='flap'] .folder-ground {
   background: radial-gradient(closest-side, var(--folder-ground), transparent);
   filter: none;
@@ -359,16 +356,4 @@
 
 :root.lite .folder-shade {
   filter: none;
-}
-
-:root.lite .folder-root[data-variant='glass'] .folder-face-outer,
-:root.lite .folder-root[data-variant='glass'] .folder-face-inner {
-  background:
-    linear-gradient(
-      160deg,
-      rgba(255, 255, 255, 0.82) 0%,
-      rgba(255, 255, 255, 0.7) 46%,
-      rgba(255, 255, 255, 0.62) 100%
-    ),
-    rgba(var(--folder-rgb), 0.94);
 }

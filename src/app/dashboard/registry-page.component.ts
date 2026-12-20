@@ -30,9 +30,10 @@ import type { FolderItem } from '@/effects/folder.engine';
 import { IconDirective } from '@/shared/icon.directive';
 import { whenIdle } from '@/shared/idle';
 import { isLite } from '@/shared/lite';
+import { firstSentence } from '@/shared/first-sentence';
 import { viewport } from '@/shared/media';
 import { MotionDirective } from '@/shared/motion.directive';
-import { trackOverlay } from '@/shared/overlay';
+import { isCardOpen, trackOverlay } from '@/shared/overlay';
 import { BodyPortalDirective } from '@/shared/portal.directive';
 import { ACCENT } from '@/shared/theme';
 import { PresenceDirective, PresenceKeyDirective } from '@/shared/presence.directive';
@@ -45,6 +46,10 @@ const DONE = new Set(['PRODUCTION', 'LIVE', 'COMPLETE']);
 const SLIDE_MS = 3200;
 /** After the cards have arrived. */
 const DECODE_DELAY = 2500;
+/** Time a card takes to close. */
+const CLOSE_MS = 800;
+/** Height of the dock and the gap below it. */
+const DOCK_SPACE = 90;
 
 function folderItems(project: Project): FolderItem[] {
   return [
@@ -96,6 +101,10 @@ export class RegistryPageComponent {
   protected readonly projectRows = Array.from({ length: Math.ceil(PROJECTS.length / 3) }, (_, i) =>
     PROJECTS.slice(i * 3, i * 3 + 3),
   );
+  /** One line per collapsed card. */
+  protected readonly summaries = new Map(
+    PROJECTS.map((project) => [project.id, firstSentence(project.primaryDescription)]),
+  );
   protected readonly folderItemsMap = new Map(PROJECTS.map((project) => [project.id, folderItems(project)]));
   protected readonly dots = Array.from({ length: 9 }, (_, i) => i);
   protected readonly isMobile = viewport(() => window.innerWidth < 768);
@@ -137,6 +146,13 @@ export class RegistryPageComponent {
 
   constructor() {
     trackOverlay(this.showMockupModal);
+    let closing: ReturnType<typeof setTimeout>;
+    effect((onCleanup) => {
+      if (!this.selectedId()) return;
+      clearTimeout(closing);
+      isCardOpen.set(true);
+      onCleanup(() => (closing = setTimeout(() => isCardOpen.set(false), CLOSE_MS)));
+    });
     const destroyRef = inject(DestroyRef);
     const entered = setTimeout(() => (this.hasEntered = true), PROJECTS.length * 140 + 900);
     const onKey = (event: KeyboardEvent) => this.onKey(event);
@@ -250,14 +266,14 @@ export class RegistryPageComponent {
     }
   }
 
-  /** Centres the expanded card between the header and the bottom of the window. */
+  /** Centres the expanded card between the header and the dock. */
   private scrollToCard(id: string): void {
     const card = this.host.querySelector<HTMLElement>(`[data-project="${id}"]`);
     if (!card) return;
     const top = Math.max(document.querySelector('header')?.getBoundingClientRect().bottom ?? 100, 100);
     const rect = card.getBoundingClientRect();
     const height = Math.max(rect.height, card.scrollHeight);
-    const gap = Math.max(28, (window.innerHeight - top - height) / 2);
+    const gap = Math.max(28, (window.innerHeight - DOCK_SPACE - top - height) / 2);
     window.scrollTo({ top: Math.max(0, window.scrollY + rect.top - top - gap), behavior: 'smooth' });
   }
 }
