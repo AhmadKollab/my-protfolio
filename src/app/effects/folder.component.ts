@@ -50,6 +50,8 @@ const PAPER = '#ffffff';
 const FROST = 0.25;
 /** Keeps the glass until the folder has finished closing. */
 const GLASS_RELEASE_MS = 600;
+/** Room for the open folder, which is drawn slightly larger than a closed one. */
+const GLASS_ROOM = 1.2;
 
 /** A glass folder whose papers can be spread, dragged and zoomed. */
 @Component({
@@ -219,20 +221,29 @@ export class FolderComponent {
 
   /** Borrows the shared glass while the folder is hovered or open. */
   private shareGlass(host: FolderHost, engine: FolderEngine, destroyRef: DestroyRef): void {
+    let showing = 0;
     const client: GlassClient = {
       attach: (canvas, renderer) => {
         host.glass = this.glassCanvas = canvas;
         engine.renderer = renderer;
         untracked(() => this.placeGlass());
-        // The canvas still shows the previous folder until it is painted again.
-        engine.actions?.redraw();
-        this.front().nativeElement.after(canvas);
-        host.root.setAttribute('data-gl', '');
+        // The canvas still shows the previous folder until it is painted again. That waits for the next
+        // frame, because reading sizes while the page is being changed makes it lay out twice.
+        showing = requestAnimationFrame(() => {
+          engine.actions?.redraw();
+          this.front().nativeElement.after(canvas);
+          host.root.setAttribute('data-gl', '');
+        });
       },
       detach: () => {
+        cancelAnimationFrame(showing);
         this.glassCanvas?.remove();
         host.glass = this.glassCanvas = engine.renderer = null;
         host.root.removeAttribute('data-gl');
+      },
+      glassSize: () => {
+        const { width, height } = untracked(this.view);
+        return [width * GLASS_ROOM, height * GLASS_ROOM];
       },
     };
     folderGlass.join(client);
@@ -254,14 +265,9 @@ export class FolderComponent {
   }
 
   private placeGlass(): void {
-    const { x, y, width, height } = this.view();
+    const { x, y } = this.view();
     if (!this.glassCanvas) return;
-    Object.assign(this.glassCanvas.style, {
-      left: `${x}px`,
-      top: `${y}px`,
-      width: `${width}px`,
-      height: `${height}px`,
-    });
+    Object.assign(this.glassCanvas.style, { left: `${x}px`, top: `${y}px` });
   }
 
   protected toggle(): void {

@@ -6,6 +6,8 @@ import { createGlass, type Renderer } from './folder.engine';
 export interface GlassClient {
   attach(canvas: HTMLCanvasElement, renderer: Renderer): void;
   detach(): void;
+  /** The largest picture this folder will ask for, in CSS pixels. */
+  glassSize(): [width: number, height: number];
 }
 
 /** The shaders compile after the folders have arrived, never during the page switch. */
@@ -68,6 +70,8 @@ export class GlassPool {
     this.renderer = this.create(canvas);
     if (!this.renderer) return;
     this.canvas = canvas;
+    const [client] = this.members;
+    this.renderer.reserve(...client.glassSize());
     this.unwatch = watchContext(canvas, {
       onLost: () => {
         this.renderer = null;

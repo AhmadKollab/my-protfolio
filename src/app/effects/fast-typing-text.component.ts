@@ -1,22 +1,25 @@
 import { ChangeDetectionStrategy, Component, ElementRef, effect, input, viewChild } from '@angular/core';
 
-/** Types its text out quickly. The hidden copy reserves the final size so nothing jumps. */
+/**
+ * Types its text out quickly. The hidden copy reserves the final size so nothing jumps, and the typed
+ * copy is contained in it: a new letter lays out this line only, not the page around it.
+ */
 @Component({
   selector: 'app-fast-typing-text',
   template: `
-    <span class="invisible pointer-events-none select-none col-start-1 row-start-1" aria-hidden="true">{{
+    <span class="invisible pointer-events-none select-none" aria-hidden="true">{{
       text()
     }}</span>
-    <span class="col-start-1 row-start-1"
+    <span class="absolute inset-0 [contain:size_layout_style]"
       ><span #typed></span
       ><span
         #cursor
-        class="inline-block w-[2.5px] h-[1em] ml-0.5 align-middle animate-pulse rounded-[1px]"
+        class="inline-block w-[2.5px] h-[1em] ml-0.5 -mr-[4.5px] align-middle animate-pulse rounded-[1px]"
         style="background-color: var(--theme-accent)"
       ></span
     ></span>
   `,
-  host: { class: 'inline-grid' },
+  host: { class: 'relative inline-grid' },
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class FastTypingTextComponent {
@@ -35,24 +38,18 @@ export class FastTypingTextComponent {
       const step = this.charsPerTick();
       const typed = this.typed().nativeElement;
       const cursor = this.cursor().nativeElement;
-      let length = 0;
-      let interval = 0;
+      let frame = 0;
       typed.textContent = '';
       cursor.style.display = '';
-      const timer = window.setTimeout(() => {
-        interval = window.setInterval(() => {
-          length = Math.min(text.length, length + step);
-          typed.textContent = text.slice(0, length);
-          if (length === text.length) {
-            clearInterval(interval);
-            cursor.style.display = 'none';
-          }
-        }, speed);
-      }, this.delay());
-      onCleanup(() => {
-        clearTimeout(timer);
-        clearInterval(interval);
-      });
+      const start = performance.now() + this.delay();
+      const type = (now: number) => {
+        const length = Math.max(0, Math.floor((now - start) / speed)) * step;
+        if (length) typed.textContent = text.slice(0, length);
+        if (length < text.length) frame = requestAnimationFrame(type);
+        else cursor.style.display = 'none';
+      };
+      frame = requestAnimationFrame(type);
+      onCleanup(() => cancelAnimationFrame(frame));
     });
   }
 }

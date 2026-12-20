@@ -28,6 +28,7 @@ import { FastTypingTextComponent } from '@/effects/fast-typing-text.component';
 import { FolderComponent } from '@/effects/folder.component';
 import type { FolderItem } from '@/effects/folder.engine';
 import { IconDirective } from '@/shared/icon.directive';
+import { whenIdle } from '@/shared/idle';
 import { isLite } from '@/shared/lite';
 import { viewport } from '@/shared/media';
 import { MotionDirective } from '@/shared/motion.directive';
@@ -42,6 +43,8 @@ import { ProjectMetricsComponent } from './project-metrics.component';
 const THIRD = 'calc((100% - 36px) / 3)';
 const DONE = new Set(['PRODUCTION', 'LIVE', 'COMPLETE']);
 const SLIDE_MS = 3200;
+/** After the cards have arrived. */
+const DECODE_DELAY = 2500;
 
 function folderItems(project: Project): FolderItem[] {
   return [
@@ -72,6 +75,8 @@ function folderItems(project: Project): FolderItem[] {
 export class RegistryPageComponent {
   readonly isExiting = input(false);
 
+  /** Pictures that are downloaded and decoded before their card opens. */
+  private readonly decoded = new Map<string, HTMLImageElement>();
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef).nativeElement;
 
   protected readonly accent = ACCENT;
@@ -136,7 +141,9 @@ export class RegistryPageComponent {
     const entered = setTimeout(() => (this.hasEntered = true), PROJECTS.length * 140 + 900);
     const onKey = (event: KeyboardEvent) => this.onKey(event);
     window.addEventListener('keydown', onKey);
+    const cancelDecode = whenIdle(() => void this.decodeAll(), DECODE_DELAY);
     destroyRef.onDestroy(() => {
+      cancelDecode();
       clearTimeout(entered);
       window.removeEventListener('keydown', onKey);
     });
@@ -165,6 +172,24 @@ export class RegistryPageComponent {
         document.body.style.overflow = '';
       });
     });
+  }
+
+  /** Decodes the first pictures of a card, so its screen is not black when it opens. */
+  protected async decode({ images, phoneImages = [] }: Project): Promise<void> {
+    const sources = [images[0], phoneImages[0]].filter(Boolean);
+    await Promise.all(
+      sources.map((source) => {
+        const image = this.decoded.get(source) ?? new Image();
+        if (!image.src) image.src = source;
+        this.decoded.set(source, image);
+        return image.decode().catch(() => undefined);
+      }),
+    );
+  }
+
+  /** One card after the other, to leave the connection and the processor free. */
+  private async decodeAll(): Promise<void> {
+    for (const project of PROJECTS) await this.decode(project);
   }
 
   protected isDone(project: Project): boolean {

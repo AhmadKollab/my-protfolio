@@ -134,7 +134,8 @@
                 [class]="`w-full min-w-0 ${origin} ${isExpanded ? 'z-20 h-auto overflow-visible' : isSiblingExpanded ? 'pointer-events-none overflow-hidden' : 'h-auto overflow-visible'}`"
               >
                 <div
-                  [class]="`w-full flex flex-col gap-2.5 group relative rounded-2xl border transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] lite:transition-none ${isExpanded ? 'p-6 sm:p-8 pt-5 sm:pt-6 bg-[#0c0d14]/85 lite:bg-[#0c0d14]/[0.98] backdrop-blur-2xl border-accent/50 shadow-[0_20px_70px_rgba(0,0,0,0.85),0_0_35px_rgb(var(--theme-accent-rgb)/0.18),inset_0_1px_0_rgba(255,255,255,0.1)] h-auto' : isSiblingExpanded ? '!p-0 !m-0 !border-0 opacity-0 overflow-hidden pointer-events-none' : 'p-4 sm:p-5 bg-[#0e1017]/45 hover:bg-[#121520]/60 lite:bg-[#110d1a]/95 lite:hover:bg-[#171324]/95 backdrop-blur-xl border-white/10 hover:border-accent/40 shadow-[0_10px_35px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)] cursor-pointer h-auto min-h-[148px]'}`"
+                  [class]="`w-full flex flex-col gap-2.5 group relative rounded-2xl border transition-all duration-700 ease-[cubic-bezier(0.16,1,0.3,1)] lite:transition-none ${isExpanded ? 'p-6 sm:p-8 pt-5 sm:pt-6 bg-[#0c0d14]/85 lite:bg-[#0c0d14]/[0.98] border-accent/50 shadow-[0_20px_70px_rgba(0,0,0,0.85),0_0_35px_rgb(var(--theme-accent-rgb)/0.18),inset_0_1px_0_rgba(255,255,255,0.1)] h-auto' : isSiblingExpanded ? '!p-0 !m-0 !border-0 opacity-0 overflow-hidden pointer-events-none' : 'p-4 sm:p-5 bg-[#0e1017]/45 hover:bg-[#121520]/60 lite:bg-[#110d1a]/95 lite:hover:bg-[#171324]/95 backdrop-blur-xl border-white/10 hover:border-accent/40 shadow-[0_10px_35px_rgba(0,0,0,0.45),inset_0_1px_0_rgba(255,255,255,0.08)] cursor-pointer h-auto min-h-[148px]'}`"
+                  (pointerenter)="decode(project)"
                   (click)="expand(project.id, isExpanded)"
                 >
                   <div

@@ -2,10 +2,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { GlassPool, type GlassClient } from './folder-glass';
 import type { Renderer } from './folder.engine';
 
-const client = () => ({ attach: vi.fn(), detach: vi.fn() }) satisfies GlassClient;
+const client = () => ({ attach: vi.fn(), detach: vi.fn(), glassSize: () => [300, 200] as [number, number] }) satisfies GlassClient;
 
 describe('GlassPool', () => {
   const dispose = vi.fn();
+  const reserve = vi.fn();
   let canvases: HTMLCanvasElement[];
   let pool: GlassPool;
 
@@ -16,7 +17,7 @@ describe('GlassPool', () => {
     canvases = [];
     const create = (canvas: HTMLCanvasElement) => {
       canvases.push(canvas);
-      return { dispose } as unknown as Renderer;
+      return { dispose, reserve } as unknown as Renderer;
     };
     pool = new GlassPool(create, () => true);
   });
@@ -33,6 +34,7 @@ describe('GlassPool', () => {
     pool.request(a);
     pool.request(b);
     expect(canvases).toHaveLength(1);
+    expect(reserve).toHaveBeenCalledWith(300, 200);
     expect(a.detach).toHaveBeenCalledOnce();
     expect(b.attach).toHaveBeenCalledOnce();
     pool.release(b);

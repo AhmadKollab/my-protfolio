@@ -101,6 +101,8 @@ interface Scene {
 export interface Renderer {
   upload: (key: string, source: HTMLCanvasElement) => void;
   prune: (keys: Set<string>) => void;
+  /** Makes room for a picture of this size in CSS pixels. Growing later would block the page. */
+  reserve: (width: number, height: number) => void;
   render: (scene: Scene) => void;
   dispose: () => void;
 }
@@ -182,7 +184,7 @@ interface EngineState {
   outro: { phase: 'wait' | 'run' | 'done'; start: number };
   anchor: Spring;
   appear: number;
-  content: { key: string; entries: FolderEntry[] | null; renderer: Renderer | null };
+  content: { key: string; entries: FolderEntry[] | null; renderer: Renderer | null; scale: number };
 }
 
 export interface Settings {
@@ -259,6 +261,7 @@ const FLAP_ANGLES: Record<Phase, number> = { open: -64, receive: -30, peek: -15,
 const LAYERS = { out: 50, drag: 80, focus: 90 };
 
 
+const pixelRatio = () => Math.min(window.devicePixelRatio || 1, 2);
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
 export const parseColor = (() => {
@@ -633,9 +636,15 @@ export const createGlass = (canvas: HTMLCanvasElement): Renderer | null => {
     gl.uniform4f(program.uniforms.uView, scene.view.x, scene.view.y, scene.view.width, scene.view.height);
   };
 
+  /** Replacing the canvas buffer blocks the page for about 100 ms, so it only ever grows. */
+  const fit = (width: number, height: number, dpr: number) => {
+    if (canvas.width < width) canvas.width = width;
+    if (canvas.height < height) canvas.height = height;
+    canvas.style.width = `${canvas.width / dpr}px`;
+    canvas.style.height = `${canvas.height / dpr}px`;
+  };
+
   const resize = (width: number, height: number) => {
-    if (canvas.width !== width) canvas.width = width;
-    if (canvas.height !== height) canvas.height = height;
     if (size.width === width && size.height === height) return;
     size.width = width;
     size.height = height;
@@ -682,10 +691,15 @@ export const createGlass = (canvas: HTMLCanvasElement): Renderer | null => {
         textures.delete(key);
       });
     },
+    reserve(width: number, height: number) {
+      const dpr = pixelRatio();
+      fit(Math.ceil(width * dpr), Math.ceil(height * dpr), dpr);
+    },
     render(scene: Scene) {
       if (gl.isContextLost()) return;
       const width = Math.max(1, Math.round(scene.view.width * scene.dpr));
       const height = Math.max(1, Math.round(scene.view.height * scene.dpr));
+      fit(width, height, scene.dpr);
       resize(width, height);
       const [sharp, half, soft] = targets;
       gl.bindVertexArray(vao);
@@ -726,6 +740,8 @@ export const createGlass = (canvas: HTMLCanvasElement): Renderer | null => {
 
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       gl.clear(gl.COLOR_BUFFER_BIT);
+      // The picture sits in the top left corner of the canvas.
+      gl.viewport(0, canvas.height - height, width, height);
       const u = glass.uniforms;
       gl.useProgram(glass.program);
       placed(glass, scene);
@@ -1068,7 +1084,7 @@ export class FolderEngine {
       outro: { phase: 'wait', start: 0 },
       anchor: spring(0),
       appear: 1,
-      content: { key: '', entries: null, renderer: null }
+      content: { key: '', entries: null, renderer: null, scale: 0 }
     };
 
     const ensureItems = (n: number) => {
@@ -1462,7 +1478,7 @@ export class FolderEngine {
           }
         }
         busy = integrate(item.x, target.x, omega, damping, dt) || busy;
-        busy = integrate(item.y, target.y, omega, damping, dt) || busy;
+        let falling = integrate(item.y, target.y, omega, damping, dt);
         if (!geometry.book && item.layer === 'inside') {
           const tilt = (item.r.value * Math.PI) / 180;
           const reach =
@@ -1470,9 +1486,18 @@ export class FolderEngine {
           const floor = geometry.tabH + geometry.h - 2 * geometry.scale - reach;
           if (item.y.value > floor) {
             item.y.value = floor;
-            if (item.y.velocity > 0) item.y.velocity *= -0.25;
+            // A paper that lies on the floor with its target below gains this much speed every frame.
+            // Without more than that it is at rest, and the folder may stop drawing.
+            const resting = 1.5 * omega * omega * Math.max(0, target.y - floor) * dt + 0.01;
+            if (item.y.velocity > resting) {
+              item.y.velocity *= -0.25;
+            } else {
+              item.y.velocity = 0;
+              falling = false;
+            }
           }
         }
+        busy = falling || busy;
         busy = integrate(item.z, target.z, itemOmega, zeta, dt) || busy;
         busy = integrate(item.r, target.r, omega, damping, dt) || busy;
         busy = integrate(item.ry, target.ry, itemOmega, zeta, dt) || busy;
@@ -1496,8 +1521,15 @@ export class FolderEngine {
       ) {
         return;
       }
-      state.content = { key: s.content, entries: s.entries, renderer };
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      // A closing folder shrinks. Its larger pictures still fit, so they are not drawn again.
+      const isShrinking =
+        state.content.key !== '' &&
+        state.content.entries === s.entries &&
+        state.content.renderer === renderer &&
+        s.g.scale < state.content.scale;
+      if (isShrinking) return;
+      state.content = { key: s.content, entries: s.entries, renderer, scale: s.g.scale };
+      const dpr = pixelRatio();
       const keys = new Set(['back']);
       renderer.upload('back', paintBack(s.g, s.insideTop, s.insideBottom, dpr));
       this.host.items.slice(0, s.count).forEach((node, index) => {
@@ -1637,7 +1669,7 @@ export class FolderEngine {
             })
           );
       }
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = pixelRatio();
       renderer.render({
         dpr,
         depth: s.depth,
